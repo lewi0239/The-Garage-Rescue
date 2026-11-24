@@ -5,7 +5,8 @@ import { contactHandler } from "./contact.js";
 const app = express();
 const PORT = process.env.PORT ?? 3001;
 
-app.use(express.json());
+// Raised from the 100kb default to fit the base64-encoded garage photos
+app.use(express.json({ limit: "5mb" }));
 
 app.post("/api/contact", contactHandler);
 

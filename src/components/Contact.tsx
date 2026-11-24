@@ -3,6 +3,29 @@ import { useScrollReveal } from "../hooks/useScrollReveal";
 
 const packages = ["Bronze", "Silver", "Gold"];
 const garageSizes = ["1–1.5 Car", "2 Car", "3+ Car"];
+const REQUIRED_PHOTOS = 3;
+const MAX_PHOTO_DIMENSION = 1600;
+
+// Resize + re-encode as JPEG so three phone photos stay under the
+// serverless request body limit (~4.5MB on Vercel).
+async function compressPhoto(file: File) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(
+    1,
+    MAX_PHOTO_DIMENSION / Math.max(bitmap.width, bitmap.height),
+  );
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
+  return {
+    filename: file.name.replace(/\.[^.]+$/, "") + ".jpg",
+    content: dataUrl.split(",")[1],
+  };
+}
 
 export default function Contact({
   id,
@@ -16,8 +39,21 @@ export default function Contact({
   const [isLoading, setIsLoading] = useState(false);
   const [isError, setIsError] = useState(false);
   const [isRateLimited, setIsRateLimited] = useState(false);
+  const [validationError, setValidationError] = useState("");
   const [packageValue, setPackageValue] = useState(selectedPackage);
+  const [photos, setPhotos] = useState<File[]>([]);
   const revealRef = useScrollReveal();
+
+  const addPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files ?? []);
+    setPhotos((prev) => [...prev, ...selected].slice(0, REQUIRED_PHOTOS));
+    // Clear the input so re-selecting the same file still fires onChange
+    e.target.value = "";
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
+  };
 
   useEffect(() => {
     setPackageValue(selectedPackage);
@@ -25,19 +61,44 @@ export default function Contact({
 
   const sendEmail = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
     setIsError(false);
     setIsRateLimited(false);
+    setValidationError("");
 
     const formData = new FormData(formRef.current!);
+    const phone = String(formData.get("phone") ?? "").trim();
+
+    // Same rule as the server: 10 digits, or 11 with a leading 1
+    const phoneDigits = phone.replace(/\D/g, "");
+    const isValidPhone =
+      phoneDigits.length === 10 ||
+      (phoneDigits.length === 11 && phoneDigits.startsWith("1"));
+    if (!isValidPhone) {
+      setValidationError(
+        "Please enter a valid 10-digit phone number, e.g. (613) 555-0123.",
+      );
+      return;
+    }
+    if (photos.length !== REQUIRED_PHOTOS) {
+      setValidationError(
+        `Please attach exactly ${REQUIRED_PHOTOS} photos of your garage.`,
+      );
+      return;
+    }
+
+    setIsLoading(true);
 
     try {
+      const compressedPhotos = await Promise.all(photos.map(compressPhoto));
+
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: formData.get("name"),
           email: formData.get("email"),
+          phone,
+          photos: compressedPhotos,
           package: formData.get("package"),
           garageSize: formData.get("garageSize"),
           message: formData.get("message"),
@@ -52,6 +113,7 @@ export default function Contact({
 
       setIsSent(true);
       formRef.current?.reset();
+      setPhotos([]);
     } catch {
       setIsError(true);
     } finally {
@@ -121,6 +183,26 @@ export default function Contact({
                   className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
                 />
               </div>
+            </div>
+
+            {/* Phone */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="phone"
+                className="text-sm font-medium text-brand-black"
+              >
+                Phone Number
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                name="phone"
+                placeholder="(613) 555-0123"
+                autoComplete="tel"
+                aria-required="true"
+                required
+                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
+              />
             </div>
 
             {/* Package + Garage Size */}
@@ -228,6 +310,51 @@ export default function Contact({
                 className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
               />
             </div>
+
+            {/* Photos */}
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="photos"
+                className="text-sm font-medium text-brand-black"
+              >
+                Garage Photos ({photos.length}/{REQUIRED_PHOTOS})
+              </label>
+              <input
+                id="photos"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={addPhotos}
+                disabled={photos.length >= REQUIRED_PHOTOS}
+                aria-required="true"
+                aria-describedby="photos-hint"
+                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green disabled:opacity-50 file:mr-4 file:rounded-md file:border-0 file:bg-brand-green file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-black"
+              />
+              <p id="photos-hint" className="text-xs text-brand-grey">
+                Add {REQUIRED_PHOTOS} photos showing different angles of your
+                garage.
+              </p>
+              {photos.length > 0 && (
+                <ul className="mt-1 flex flex-col gap-2">
+                  {photos.map((photo, i) => (
+                    <li
+                      key={`${photo.name}-${photo.lastModified}-${i}`}
+                      className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 px-4 py-2 text-sm text-brand-black"
+                    >
+                      <span className="truncate">{photo.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(i)}
+                        aria-label={`Remove ${photo.name}`}
+                        className="shrink-0 text-xs font-medium text-red-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </div>
 
           <button
@@ -245,6 +372,14 @@ export default function Contact({
               className="rounded-lg bg-green-50 px-6 py-3 text-sm text-green-800"
             >
               Thanks! We'll be in touch within 24 hours.
+            </p>
+          )}
+          {validationError && (
+            <p
+              role="alert"
+              className="rounded-lg bg-red-50 px-6 py-3 text-sm text-red-700"
+            >
+              {validationError}
             </p>
           )}
           {isRateLimited && (
