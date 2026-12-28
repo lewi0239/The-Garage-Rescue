@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useScrollReveal } from "../hooks/useScrollReveal";
+import {
+  trackFormStart,
+  trackSubmitError,
+  trackSubmitSuccess,
+} from "../analytics";
 
 const packages = ["Bronze", "Silver", "Gold"];
 const garageSizes = ["1–1.5 Car", "2 Car", "3+ Car"];
@@ -74,12 +79,14 @@ export default function Contact({
       phoneDigits.length === 10 ||
       (phoneDigits.length === 11 && phoneDigits.startsWith("1"));
     if (!isValidPhone) {
+      trackSubmitError("validation");
       setValidationError(
         "Please enter a valid 10-digit phone number, e.g. (613) 555-0123.",
       );
       return;
     }
     if (photos.length !== REQUIRED_PHOTOS) {
+      trackSubmitError("validation");
       setValidationError(
         `Please attach exactly ${REQUIRED_PHOTOS} photos of your garage.`,
       );
@@ -88,9 +95,12 @@ export default function Contact({
 
     setIsLoading(true);
 
+    // Tracks which step failed so the error event gets a generic category
+    let stage: "client" | "network" = "client";
     try {
       const compressedPhotos = await Promise.all(photos.map(compressPhoto));
 
+      stage = "network";
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -106,15 +116,22 @@ export default function Contact({
       });
 
       if (res.status === 429) {
+        trackSubmitError("rate_limited");
         setIsRateLimited(true);
         return;
       }
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) {
+        trackSubmitError(res.status === 400 ? "validation" : "server");
+        setIsError(true);
+        return;
+      }
 
+      trackSubmitSuccess(formData.get("package"));
       setIsSent(true);
       formRef.current?.reset();
       setPhotos([]);
     } catch {
+      trackSubmitError(stage);
       setIsError(true);
     } finally {
       setIsLoading(false);
@@ -140,6 +157,9 @@ export default function Contact({
         <form
           ref={formRef}
           onSubmit={sendEmail}
+          onFocus={(e) => {
+            if (e.target.matches("input, select, textarea")) trackFormStart();
+          }}
           aria-label="Contact form"
           className="mt-10 flex flex-col gap-6"
           noValidate
