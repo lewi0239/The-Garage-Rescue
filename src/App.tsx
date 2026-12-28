@@ -1,4 +1,5 @@
 import { useState } from "react";
+import SpringBanner from "./components/SpringBanner.tsx";
 import NavBar from "./components/Navbar.tsx";
 import Footer from "./components/Footer.tsx";
 import Hero from "./components/Hero.tsx";
@@ -11,6 +12,7 @@ function App() {
 
   return (
     <>
+      <SpringBanner />
       <NavBar />
       <main>
         <Hero id="hero" />
