@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useScrollReveal } from "../hooks/useScrollReveal";
+import { trackPackageSelect, trackPricingView } from "../analytics";
 
 const plans = [
   {
@@ -183,6 +184,11 @@ function PricingCard({
           type="button"
           aria-label={`Book the ${pkg} package`}
           onClick={() => {
+            // Size is only known if the visitor already picked one in the form
+            const size = (
+              document.getElementById("garageSize") as HTMLSelectElement | null
+            )?.value;
+            trackPackageSelect(pkg, size);
             onSelectPackage?.(pkg);
             document
               .getElementById("contact")
@@ -210,9 +216,23 @@ export default function Pricing({
   onSelectPackage?: (pkg: string) => void;
 }) {
   const ref = useScrollReveal();
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        trackPricingView();
+        observer.disconnect();
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <section id={id} aria-labelledby="pricing-heading">
+    <section ref={sectionRef} id={id} aria-labelledby="pricing-heading">
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
         <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-2 mb-1.5 text-sm font-medium text-brand-green-btn">
           Transparent Pricing

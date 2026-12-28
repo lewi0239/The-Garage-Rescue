@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Analytics } from "@vercel/analytics/react";
+import { stripQuery } from "./analytics.ts";
 import SpringBanner from "./components/SpringBanner.tsx";
 import NavBar from "./components/Navbar.tsx";
 import Footer from "./components/Footer.tsx";
@@ -23,6 +25,7 @@ function App() {
         <Contact id="contact" selectedPackage={selectedPackage} />
       </main>
       <Footer />
+      <Analytics beforeSend={stripQuery} />
     </>
   );
 }
