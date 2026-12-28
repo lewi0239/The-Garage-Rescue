@@ -71,9 +71,24 @@ Rules that follow from this:
 
 ## Layering and scroll
 
-- Navbar: `sticky top-0 z-50`, height `h-16` (64 px), `bg-brand-fff`, bottom border `border-brand-black/10`. It sits in normal document flow, so content below does not need a top offset.
-- Pricing card headers: `sticky top-16 z-10`, and their IntersectionObserver uses `rootMargin: -64px`. Both assume the navbar is the only thing stuck to the top of the viewport and is exactly 64 px tall. Anything added above the navbar must scroll away, not stick.
+Current code (as of `6ecf028`):
+
+- Navbar: `sticky top-0 z-50`, height `h-16` (64 px) plus a 1 px bottom border `border-brand-black/10`, `bg-brand-fff`. In normal flow.
+- Pricing card headers: `sticky top-16 z-10`, IntersectionObserver `rootMargin: -64px`.
 - Anchor links (`#about`, `#pricing`, `#contact`) with smooth scrolling (turned off under `prefers-reduced-motion`).
+
+Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`; replaces "anything above the navbar must scroll away"):
+
+- **One pinned header unit.** Everything pinned to the top lives inside a single `<header className="sticky top-0 z-50 [@media(max-height:500px)]:static">` in `App.tsx`. Children (announcement banner, navbar) are not sticky themselves. Use `sticky`, not `fixed`, so nothing below needs a top offset.
+- **Fixed heights only.** Children of the header use fixed heights (`h-12`, `h-14`, `h-16`), never content-driven padding, and never wrap. No shrink-on-scroll.
+- **`--header-h` is the single source of the pinned height**, defined in `src/index.css`: `113px` below 640 px, `121px` at 640 px and above (`min-width: 40rem`), and `0px` when `max-height: 500px` (header unpinned). If the header contents change, update this variable in the same change.
+- **Anchor offset:** `html { scroll-padding-top: var(--header-h) }`. Do not add per-section `scroll-mt-*`.
+- **Anything else that sticks** (for example Pricing card headers) uses `top-[var(--header-h)]` and reads `--header-h` for IntersectionObserver margins.
+- **Overlays from the header** (the mobile menu) are `absolute inset-x-0 top-full` inside the header, so opening them does not change `--header-h` or shift content.
+- **Short viewports:** at a viewport height of 500 px or less, the header is static so it does not cover the screen at landscape or high zoom.
+- Stacking: header `z-50`, in-page sticky elements `z-10`.
+- **Scroll-driven states never change layout** (2026-12-28, banner spec Rev 2.1). A "stuck" or other scroll state may change only paint properties: colour, shadow, opacity, backdrop. Borders that appear on a state are always present at full width and are `border-transparent` until the state is on. A height change while scrolling moves everything below it and breaks anchor landing.
+- **"Stuck" means actually pinned.** An element is stuck only when its natural position has scrolled above its `top` line (`--header-h`), not when it is below the fold.
 
 ## Components
 
@@ -81,13 +96,19 @@ Rules that follow from this:
 
 `rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90`. Navbar variant uses `px-4 py-2`. Full-width card variant uses `block w-full py-2.5`. Disabled: `disabled:opacity-50`. Label: "Book a Rescue" (or "Book {Package}").
 
+### Outline button (on dark)
+
+Added 2026-12-28 for the announcement banner. Use this for a CTA on `brand-black` that sits near a filled primary button, so the two do not compete.
+
+`inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5`. Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
+
 ### Pill / eyebrow
 
 `inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-green-btn`.
 
 ### Card
 
-`rounded-xl border border-gray-200 bg-brand-fff shadow-md p-6`. Pricing cards use `shadow-xl` and a 4 px top border in the package colour.
+`rounded-xl border border-gray-200 bg-brand-fff shadow-md p-6`. Pricing cards use `shadow-xl` and a 4 px top border in the package colour. Pricing card sticky header: always `border-b-6 border-transparent`; when stuck, `shadow-sm` plus inline `borderBottomColor` set to the package colour (see banner spec Rev 2.1).
 
 ### Form field
 
@@ -99,7 +120,7 @@ Rules that follow from this:
 
 ### Announcement banner
 
-Spec: `design/specs/spring-2027-banner.md`. A full-width `bg-brand-black` strip above the navbar, in normal flow, not sticky. Text `brand-fff`, link `brand-green`. This is the system's only dark surface; reuse it for any future site-wide notice rather than adding a new colour.
+Spec: `design/specs/spring-2027-banner.md` (Rev 2). A full-width `bg-brand-black` bar above the navbar, pinned with it inside the shared `<header>`. Height `h-12` (48 px) below 640 px and `h-14` (56 px) from `sm` up, single line (`flex-nowrap whitespace-nowrap`). Message `text-sm sm:text-base lg:text-lg` in `brand-fff`, CTA is the outline button on dark. Markup is `<section aria-label>`, not `<aside>`, because it sits inside the banner landmark. This is the system's only dark surface. Reuse it for any future site-wide notice rather than adding a new colour.
 
 ## Motion
 
@@ -121,6 +142,6 @@ These are recorded for the site owner and developer. Each is a separate decision
 3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes).
 4. **Footer uses default grey palette** (`bg-white`, `text-gray-500`, `text-gray-900`, `border-gray-100/200`) instead of brand tokens. `gray-500` (`#6b7280`) on white is 4.83:1 and passes, so this is consistency, not accessibility.
 5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators.
-6. **Anchor targets have no scroll offset.** Sections have no `scroll-mt-16` and `html` has no `scroll-padding-top`, so section tops can land under the sticky navbar.
+6. **Anchor targets have no scroll offset.** Sections have no `scroll-mt-16` and `html` has no `scroll-padding-top`, so section tops can land under the sticky navbar. Resolved by the `--header-h` / `scroll-padding-top` rule under "Layering and scroll" once spring banner Rev 2 is built.
 7. **Redundant `aria-label`s** on links and buttons that repeat the visible text ("Book a Rescue"). Harmless, but do not copy the pattern into new components.
 8. `brand-white` (`#f1f1f1`) is defined but unused.

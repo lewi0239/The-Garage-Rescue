@@ -16,7 +16,7 @@ export default function NavBar() {
     <Disclosure
       as="nav"
       aria-label="Main navigation"
-      className="sticky top-0 z-50 border-b border-brand-black/10 bg-brand-fff"
+      className="relative border-b border-brand-black/10 bg-brand-fff"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="relative flex h-16 items-center justify-between">
@@ -75,7 +75,7 @@ export default function NavBar() {
       </div>
 
       {/* Mobile menu */}
-      <DisclosurePanel className="sm:hidden">
+      <DisclosurePanel className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header-h))] overflow-y-auto bg-brand-fff shadow-lg sm:hidden">
         <div className="space-y-1 border-t border-brand-black/10 px-4 pb-4 pt-3">
           {navigation.map((item) => (
             <DisclosureButton
@@ -87,13 +87,13 @@ export default function NavBar() {
               {item.name}
             </DisclosureButton>
           ))}
-          <a
+          <DisclosureButton
+            as="a"
             href="#contact"
-            aria-label="Book a Rescue"
             className="mt-2 block rounded-lg bg-brand-green px-4 py-2 text-center text-sm font-semibold text-brand-black"
           >
             Book a Rescue
-          </a>
+          </DisclosureButton>
         </div>
       </DisclosurePanel>
     </Disclosure>

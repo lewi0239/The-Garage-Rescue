@@ -1,21 +1,27 @@
+// Fixed heights (h-12 / sm:h-14) feed --header-h in src/index.css.
+// If this banner's height changes or it is removed, update --header-h too.
 export default function SpringBanner() {
   return (
-    <aside
+    <section
       aria-label="Booking announcement"
       className="bg-brand-black text-brand-fff"
     >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-2 text-center text-sm sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-12 max-w-7xl flex-nowrap items-center justify-center gap-x-3 whitespace-nowrap px-4 text-sm sm:h-14 sm:gap-x-4 sm:px-6 sm:text-base lg:px-8 lg:text-lg">
         <span>
-          Now booking for <strong className="font-semibold">Spring 2027</strong>
+          Now booking<span className="hidden sm:inline"> for</span>{" "}
+          <strong className="font-semibold">Spring 2027</strong>
         </span>
         <a
           href="#contact"
-          className="inline-flex min-h-6 items-center gap-1 rounded-sm font-semibold text-brand-green underline underline-offset-4 transition-colors hover:text-brand-fff focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-green"
+          className="inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5 lg:text-base"
         >
-          Book a Rescue
-          <span aria-hidden="true">→</span>
+          <span className="sm:hidden">Book now</span>
+          <span className="hidden sm:inline">Book a Rescue</span>
+          <span aria-hidden="true" className="hidden sm:inline">
+            →
+          </span>
         </a>
       </div>
-    </aside>
+    </section>
   );
 }
