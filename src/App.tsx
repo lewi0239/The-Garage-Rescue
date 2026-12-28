@@ -12,8 +12,10 @@ function App() {
 
   return (
     <>
-      <SpringBanner />
-      <NavBar />
+      <header className="sticky top-0 z-50 [@media(max-height:500px)]:static">
+        <SpringBanner />
+        <NavBar />
+      </header>
       <main>
         <Hero id="hero" />
         <About id="about" />

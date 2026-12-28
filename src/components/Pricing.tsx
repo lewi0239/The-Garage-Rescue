@@ -66,12 +66,51 @@ function PricingCard({
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      { rootMargin: "-64px 0px 0px 0px", threshold: 0 },
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
+    // rootMargin cannot use var(), so read --header-h and rebuild the
+    // observer whenever the breakpoints that change it fire.
+    const queries = [
+      window.matchMedia("(min-width: 40rem)"),
+      window.matchMedia("(max-height: 500px)"),
+    ];
+    let observer: IntersectionObserver | undefined;
+    const build = () => {
+      observer?.disconnect();
+      const headerH =
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--header-h",
+          ),
+        ) || 0;
+      // The header sits one flex gap below the sentinel, so it pins when the
+      // sentinel passes `gap` px above the --header-h line.
+      const gap =
+        parseFloat(getComputedStyle(sentinel.parentElement!).rowGap) || 0;
+      const pinLine = headerH - gap;
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          // Stuck only when the sentinel is above the pinned line, never when
+          // it is below the fold.
+          const rootTop = entry.rootBounds?.top ?? pinLine;
+          setStuck(
+            !entry.isIntersecting && entry.boundingClientRect.top < rootTop,
+          );
+        },
+        // The huge bottom margin makes "below the viewport" count as
+        // intersecting, so a jump straight from below the fold to above the
+        // line (anchor, End key, scrollbar drag) still fires a callback.
+        {
+          rootMargin: `${-pinLine}px 0px 1000000px 0px`,
+          threshold: 0,
+        },
+      );
+      observer.observe(sentinel);
+    };
+    build();
+    queries.forEach((mq) => mq.addEventListener("change", build));
+    return () => {
+      queries.forEach((mq) => mq.removeEventListener("change", build));
+      observer?.disconnect();
+    };
   }, []);
 
   return (
@@ -86,8 +125,8 @@ function PricingCard({
       {/* Sticky header */}
       <div
         style={stuck ? { borderBottomColor: color } : undefined}
-        className={`sticky top-16 z-10 rounded-t-xl bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 transition-all duration-200 ${
-          stuck ? "border-b-6 shadow-sm" : ""
+        className={`sticky top-[var(--header-h)] z-10 rounded-t-xl border-b-6 border-transparent bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 transition-[border-color,box-shadow] duration-200 ${
+          stuck ? "shadow-sm" : ""
         }`}
       >
         <span className="text-2xl font-bold text-brand-green-btn">{pkg}</span>
@@ -147,7 +186,12 @@ function PricingCard({
             onSelectPackage?.(pkg);
             document
               .getElementById("contact")
-              ?.scrollIntoView({ behavior: "smooth" });
+              ?.scrollIntoView({
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "auto"
+                  : "smooth",
+              });
           }}
           className="block w-full rounded-lg bg-brand-green py-2.5 text-center text-sm font-semibold text-brand-black transition-opacity hover:opacity-90"
         >

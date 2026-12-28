@@ -112,6 +112,27 @@ select {
   --foreground: oklch(0.145 0 0);
 }
 
+/* Pinned header height (SpringBanner + NavBar). Must match rendered heights:
+   banner h-12 (48px) / sm:h-14 (56px) + navbar h-16 (64px) + 1px border.
+   If the banner is removed, set this to 65px (navbar alone). */
+:root {
+  --header-h: 113px;
+}
+@media (min-width: 40rem) {
+  :root {
+    --header-h: 121px;
+  }
+}
+/* Keep last: header is static on short viewports (matches App.tsx). */
+@media (max-height: 500px) {
+  :root {
+    --header-h: 0px;
+  }
+}
+html {
+  scroll-padding-top: var(--header-h);
+}
+
 /* ---break---*/
 @theme inline {
   --font-sans: "Geist Variable", sans-serif;
