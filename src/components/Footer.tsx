@@ -12,9 +12,9 @@ export default function Footer() {
       className="overflow-x-clip border-t border-gray-200 bg-white"
     >
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3">
           {/* Column 1 — Brand */}
-          <div className="flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-6 sm:col-span-2 lg:col-span-1">
             <img
               src="/gr-logo.png"
               alt="Garage Rescue logo"
@@ -22,14 +22,14 @@ export default function Footer() {
               height={230}
               className="h-12 w-auto"
             />
-            <p className="max-w-xs text-center text-sm text-gray-500">
+            <p className="max-w-xs text-center text-base text-balance text-gray-500">
               Reclaim your space. Professional garage organization solutions.
             </p>
           </div>
 
           {/* Column 2 — socials */}
           <div className="flex flex-col gap-4">
-            <h3 className="text-xs font-semibold tracking-widest text-gray-900">
+            <h3 className="text-sm font-semibold tracking-widest text-gray-900">
               Socials
             </h3>
             <div className="flex gap-4" aria-label="Social media links">
@@ -55,20 +55,20 @@ export default function Footer() {
           </div>
 
           <div className="flex flex-col gap-4">
-            <h3 className="text-xs font-semibold tracking-widest text-gray-900">
+            <h3 className="text-sm font-semibold tracking-widest text-gray-900">
               Contact Us
             </h3>
             <ul
-              className="flex flex-col gap-3"
+              className="flex flex-col gap-2"
               aria-label="Contact information"
             >
               <li>
                 <a
                   href="tel:+16479149791"
                   aria-label="Brodie: (647) 914 9791"
-                  className="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
                 >
-                  <MdPhone size={16} aria-hidden="true" />
+                  <MdPhone size={20} className="shrink-0" aria-hidden="true" />
                   Brodie: (647) 914 9791
                 </a>
               </li>
@@ -76,9 +76,9 @@ export default function Footer() {
                 <a
                   href="tel:+16138895987"
                   aria-label="Isaac: (613) 889 5987"
-                  className="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
                 >
-                  <MdPhone size={16} aria-hidden="true" />
+                  <MdPhone size={20} className="shrink-0" aria-hidden="true" />
                   Isaac: (613) 889 5987
                 </a>
               </li>
@@ -86,9 +86,9 @@ export default function Footer() {
                 <a
                   href="mailto:sales@thegaragerescue.com"
                   aria-label="sales@thegaragerescue.com"
-                  className="flex items-center gap-2 text-sm text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
                 >
-                  <MdEmail size={16} aria-hidden="true" />
+                  <MdEmail size={20} className="shrink-0" aria-hidden="true" />
                   sales@thegaragerescue.com
                 </a>
               </li>
@@ -97,7 +97,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-10 border-t border-gray-100 pt-6">
-          <p className="text-center text-xs text-brand-grey">
+          <p className="text-center text-sm text-balance text-brand-grey">
             &copy; {new Date().getFullYear()} Garage Rescue. All rights
             reserved.
           </p>

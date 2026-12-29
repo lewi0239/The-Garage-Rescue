@@ -53,13 +53,17 @@ Rules that follow from this:
 | Hero h1 | `text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-brand-black` |
 | Section h2 | `text-3xl sm:text-4xl font-bold tracking-tight text-brand-black` |
 | Accent word in a heading | `<span class="text-brand-green-btn">` |
-| Lead paragraph | `text-lg leading-relaxed text-brand-grey` (hero uses `text-brand-black`) |
-| Nav link | `text-sm font-medium text-brand-grey hover:text-brand-black` |
-| Button label | `text-sm font-semibold` |
-| Pill / eyebrow | `text-sm font-medium` |
+| Lead paragraph | `text-lg leading-7 text-brand-grey` (hero uses `text-brand-black`). Was `leading-relaxed` (29.25 px, off-grid). Specified 2026-12-29, 8-point grid spec, Batches 3 and 5. |
+| Nav link | `text-sm leading-6 font-medium text-brand-grey hover:text-brand-black` |
+| Button label | `text-sm leading-6 font-semibold` (`leading-6` puts the control height on the grid; see "8-point grid") |
+| Pill / eyebrow | `text-sm leading-6 font-medium` |
 | Form label | `text-sm font-medium text-brand-black` |
-| Hint / fine print | `text-xs text-brand-grey` |
-| Footer heading | `text-xs font-semibold tracking-widest text-gray-900` |
+| Hint | `text-xs text-brand-grey` |
+| Footer body (tagline, contact links) | `text-base` (16/24). Was `text-sm`. Specified 2026-12-29, Batch 1. |
+| Footer heading | `text-sm font-semibold tracking-widest text-gray-900` (14/20). Was `text-xs`. Batch 1. |
+| Footer copyright | `text-sm text-balance text-brand-grey` (14/20). Was `text-xs`. Batch 1. |
+
+Type sizes come from the Tailwind named scale only, with 12 px (`text-xs`) the minimum. Line heights are multiples of 4 (see "8-point grid").
 
 ## Icons
 
@@ -73,6 +77,92 @@ Rule from 2026-12-29 (spring banner Rev 2.2):
 - **Responsive show/hide on `<svg>` icons uses Tailwind's `!` modifier**, for example `hidden! sm:block!` (compiles to `display: none !important`, and `display: block !important` from 40rem). Reason: `src/index.css` has an unlayered `img, picture, svg { max-width: 100%; display: block; }` reset, and in Tailwind v4 unlayered CSS beats `@layer utilities` regardless of specificity, so plain `hidden` / `sm:hidden` on an SVG is ignored. Apply `!` to the display utilities only, not to size or colour. This rule holds while the unlayered reset exists (see Inconsistencies 1). Found in spring banner Rev 2.2, where plain `hidden` left the arrow visible on phones and grew the CTA by 22 px.
   - Possible future system change (not made): move the global resets into `@layer base`, after which the `!` modifiers can be removed. This has site-wide impact, because the same unlayered block also sets heading, paragraph and list margins that many components currently rely on. It needs its own spec and a full visual check of every section.
 - Hand-drawn inline SVG chevrons in the Contact form selects (`Contact.tsx`) predate this rule. They use `currentColor` and are fine as they are.
+
+## 8-point grid
+
+Adopted 2026-12-29 (owner request: "stick 8", "allow half too for where it makes sense"). Spec, with the full audit and build batches: `design/specs/2026-12-29-8pt-grid-footer-type.md`. Every spacing and sizing value is a multiple of 8 px. A 4 px half-step is allowed only in the cases listed here. Any other value is off-grid and needs a spec change.
+
+### Reading Tailwind classes
+
+Tailwind's spacing unit is 4 px (`p-1` = 4 px), so a class's step times 4 gives the px value.
+
+| Tailwind step | px | Status |
+|---|---|---|
+| Even: 0, 2, 4, 6, 8, **10**, 12, 14, 16, 20, 24 ... | 0, 8, 16, 24, 32, **40**, 48, 56, 64, 80, 96 | On the grid. Step 10 (40 px = 5 x 8) is on the grid. |
+| 1 | 4 | Half-step, only in the 4 px cases below |
+| 3 | 12 | Half-step, only as padding inside a control |
+| 5 | 20 | Icon size only (`size-5`) |
+| 7, 9, 11 | 28, 36, 44 | Never as spacing |
+| Fractional: 0.5, 1.5, 2.5, 3.5 | 2, 6, 10, 14 | Never. The exceptions are borders and rings, and the derived icon offset below. |
+
+### Where 4 px (step 1) is allowed
+
+- Gap between an icon and its label (`gap-1`). The default is `gap-2`.
+- Gap between a form label and its field (`gap-1`). The site default is `gap-2`.
+- Row gap in a dense list of single short lines (the Pricing price table, `gap-1`).
+- Hit-area expansion that does not move layout: `p-1` with `-m-1` (the "Remove" action).
+- Focus-ring scroll allowance: `scroll-mb-1` (2 px ring + 2 px offset).
+- `py-1` on a 32 px compact control (see "Control heights").
+
+### Where 12 px (step 3) is allowed
+
+Only as padding inside a control: `py-3` on a 48 px control, and `px-3` on a 32 px compact control (banner CTA below 640 px, file-input button). Never as a gap, margin, section or card padding, or position offset.
+
+### Control heights
+
+A single-line control's padding box (content plus padding, border excluded) is 24, 32, 40 or 48 px.
+
+| Height | Use | Classes |
+|---|---|---|
+| 24 | Inline text action ("Remove") | `p-1` + `text-xs` (16 px line) |
+| 32 | Compact: pill, banner CTA, file-input button | `py-1 leading-6` |
+| 40 | Default: nav links, navbar CTA, form fields, icon button (`p-2` + `size-6`), mobile menu links (`py-2 text-base`) | `py-2 leading-6` |
+| 48 | Primary CTA | `py-3 leading-6` |
+
+- **Why `leading-6`:** `text-sm` has a 20 px line height, and 20 + 2 x (4, 8 or 12) gives 28, 36 or 44, never a multiple of 8. Setting the line box to 24 px puts every height on the grid with on-grid padding. In Tailwind v4, `leading-*` sets `--tw-leading`, which `text-*` reads first, so it wins whatever the class order.
+- Primary buttons are 48 px, above the owner's 44 px minimum. The navbar CTA is a 40 px compact header button (owner decision pending, spec section 8 item 2).
+- Multi-line, content-driven boxes (textarea, status messages, cards) are checked on their padding and gaps only, not their total height.
+
+### Type
+
+- Sizes: the Tailwind named scale only (`xs` 12, `sm` 14, `base` 16, `lg` 18, `2xl` 24, `3xl` 30, `4xl` 36, `5xl` 48, `6xl` 60). The size itself is not held to the grid. No arbitrary `text-[...]`. Minimum 12 px.
+- Line heights: multiples of 4. Tailwind's defaults qualify (16, 20, 24, 28, 32, 36, 40, 48, 60). Ratio utilities (`leading-relaxed`, `leading-snug`, ...) are allowed only where they land on a multiple of 4, so `leading-relaxed` on `text-lg` (29.25 px) is not allowed. Use `leading-7`. The base `line-height: 1.5` is fine at the 16 px root (24 px).
+- Why 4 and not 8: a strict 8 would change every heading and paragraph on the site (`text-lg` 28 to 32, `text-3xl` 36 to 40, `text-6xl` 60 to 64). Held as a large layout shift.
+
+### Borders and outlines
+
+Borders are not spacing. They sit outside the grid count: the grid measures the padding box, and borders are added on top, as in `--header-h` = 48 + 64 + 1 px hairline = 113 px.
+
+- Allowed widths: **1 px** hairline (cards, fields, dividers, navbar), **2 px** (outline button border, focus ring width, focus offset), **4 px** accent bars (Pricing card top, stuck card header bottom). No other widths.
+- Focus rings: 2 px at a 2 px offset, never thinner. Offset 0 only for the inline text action (see "Inline text action").
+
+### Radii
+
+4 (`rounded`, `rounded-sm`), 8 (`rounded-lg`), 12 (`rounded-xl`, cards), 16 (`rounded-2xl`), 24 (`rounded-3xl`), or `rounded-full`. 12 is allowed because a radius is a corner curve, not spacing. Never 2 (`rounded-xs`) or 6 (`rounded-md`).
+
+### Sizing
+
+- Fixed sizes (`h-*`, `w-*`, `size-*`, `max-w-*`, px values) are multiples of 8. The one exception is `size-5` (20 px) for icons.
+- Icons: 16, 20, 24 or 32 px.
+- Images: set one dimension on the grid. The other follows the intrinsic ratio and is exempt (footer logo 48 x 162.16).
+- Viewport and percent sizes (`min-h-[90vh]`, `top-1/2`, `-translate-y-1/2`, `calc(100dvh - ...)`) are exempt.
+
+### Exempt
+
+- Paint effects: shadows, drop-shadows, blur, opacity.
+- Letter-spacing (em based).
+- One derived offset: `mt-0.5` (2 px = (20 - 16) / 2) on a `size-4` icon, to centre it on the first 20 px line of wrapping `text-sm` text (Pricing check marks). No other fractional offsets.
+
+### Breakpoints
+
+- Tailwind defaults: 640, 768, 1024, 1280, all multiples of 8. Mobile first.
+- Across breakpoints a value steps from one on-grid value to another (`px-4 sm:px-6 lg:px-8`). Never introduce an off-grid value at a breakpoint.
+- Pinned-header children have on-grid fixed heights at every breakpoint (`h-12`, `h-14`, `h-16`). If one changes, `--header-h` changes in the same commit.
+- Column counts change at `sm` and `lg` only.
+
+### Effective spacing and the margin reset
+
+The unlayered reset gives `p`, `h1`–`h6`, `ul`, `ol` and the others in its list `margin: 0 0 1.5rem` (24 px, on the grid), and it beats margin utilities on those elements (Inconsistency 1). When checking computed values, that `margin-bottom: 24px` is expected. Dead margin classes on those elements are still written on the grid.
 
 ## Layout and spacing
 
@@ -112,15 +202,26 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 
 ### Primary button / CTA
 
-`rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90`. Navbar variant uses `px-4 py-2`. Full-width card variant uses `block w-full py-2.5`. Disabled: `disabled:opacity-50`. Label: "Book a Rescue" (or "Book {Package}").
+**On the 8-point grid (specified 2026-12-29, 8-point grid spec, Batches 2 to 5):** 48 px tall, with the focus ring on every instance.
+
+`rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2`
+
+- In-flow (Hero, About): prefix `self-start`.
+- Full width (Pricing card): `block w-full ... py-3 text-center ...` with no `px-6`.
+- Mobile menu: `mt-2 block ... px-4 py-3 text-center ...`, with no `transition-opacity`/`hover`.
+- Navbar (compact header CTA, 40 px): `px-4 py-2` in place of `px-6 py-3`.
+- Submit: `px-8`, plus `scroll-mb-1 disabled:opacity-50`.
+- Label: "Book a Rescue" (or "Book {Package}").
+
+Before this, the code had: `px-6 py-3` with a 20 px line height (44 px), navbar `px-4 py-2` (36 px), card `py-2.5` (40 px, below the 44 px primary minimum), and no ring except on submit. Until a batch ships, the code still has those values.
 
 Focus ring (2026-12-29, follow-ups spec item 6): add `outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`. The ring is 16.30:1 against the white page in the offset gap, and 7.98:1 next to the green fill. Never add `outline-none`. The contact form submit is the first to get it:
 
-`self-start rounded-lg bg-brand-green px-8 py-3 text-sm font-semibold text-brand-black outline-brand-black scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50`
+`self-start rounded-lg bg-brand-green px-8 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50` (`leading-6` added 2026-12-29, Batch 5)
 
 - `transition-opacity` stays. It never animates the outline colour. `hover:opacity-90` dims the whole element, ring included, to about `#393536` (12.1:1 on white) while hovered. That is accepted.
 - Buttons inside a form also get `scroll-mb-1`, like fields, so the ring's bottom edge stays in view on forward Tab.
-- The other primary buttons and links (Hero, About, Pricing, navbar CTA, mobile CTA) still use the UA ring. Give them the same three classes when they are next touched. That is not specified yet.
+- The other primary buttons and links (Hero, About, Pricing, navbar CTA, mobile CTA) get the same three classes in the 8-point grid batches (2026-12-29). Until those ship, they still use the UA ring.
 
 ### Outline button (on dark)
 
@@ -128,15 +229,17 @@ Added 2026-12-28 for the announcement banner. Use this for a CTA on `brand-black
 
 `inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green outline-brand-fff transition-[color,background-color,border-color] hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4 sm:py-1.5 lg:text-base`. (2026-12-29: `lg:text-base` added here to match the built banner; it was missing from this entry. Also 2026-12-29: the outline colour is now set at rest, and the transition lists its properties instead of using `transition-colors`, so the focus ring is white from the first frame rather than fading in from green. See "Motion" and `design/specs/2026-12-29-small-follow-ups.md` item 2.) Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
 
-Trailing icon (2026-12-29, banner spec Rev 2.2): a Heroicons 20/solid icon placed after the label, `aria-hidden="true"`, with `size-4 shrink-0 lg:size-5` (16 px, 20 px from `lg`), using the link's `gap-1.5` and `currentColor`. The icon's direction matches where the link goes: `ArrowDownIcon` for an in-page anchor further down the page (the banner's "Book a Rescue" to `#contact`). Do not use text arrow glyphs (`→`, `↓`). The banner hides the icon below 640 px (`hidden! sm:block!`, see "Icons") to fit the 320 px width.
+**On the 8-point grid (specified 2026-12-29, Batch 2):** `inline-flex items-center gap-2 rounded-lg border-2 border-brand-green px-3 py-1 text-sm leading-6 font-semibold text-brand-green outline-brand-fff transition-[color,background-color,border-color] hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4 lg:text-base`. Padding box 32 px at every width (36 px with the 2 px border). Before: `gap-1.5`, `px-2.5`, `sm:py-1.5`, which gave 28/32/36 px padding boxes.
+
+Trailing icon (2026-12-29, banner spec Rev 2.2): a Heroicons 20/solid icon placed after the label, `aria-hidden="true"`, with `size-4 shrink-0 lg:size-5` (16 px, 20 px from `lg`), using the link's gap (`gap-2` from Batch 2) and `currentColor`. The icon's direction matches where the link goes: `ArrowDownIcon` for an in-page anchor further down the page (the banner's "Book a Rescue" to `#contact`). Do not use text arrow glyphs (`→`, `↓`). The banner hides the icon below 640 px (`hidden! sm:block!`, see "Icons") to fit the 320 px width.
 
 ### Icon button (navbar menu)
 
 Updated 2026-12-29 (follow-ups spec item 6). Was `... focus:outline-2 focus:outline-brand-green`, 2.04:1 on white, shown on every tap.
 
-`group relative inline-flex items-center justify-center rounded-md p-2 text-brand-grey outline-brand-black hover:bg-brand-black/5 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`
+`group relative inline-flex items-center justify-center rounded-lg p-2 text-brand-grey outline-brand-black hover:bg-brand-black/5 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`
 
-Icon is Heroicons 24/outline `size-6`, so the target is 40 by 40 px. The ring is 16.30:1 on the `brand-fff` navbar and stays 8 px inside it. No `transition-*`.
+Icon is Heroicons 24/outline `size-6`, so the target is 40 by 40 px. The ring is 16.30:1 on the `brand-fff` navbar and stays 8 px inside it. No `transition-*`. Radius `rounded-lg` (was `rounded-md`, 6 px, off-grid; Batch 2).
 
 ### Inline text action (Remove)
 
@@ -150,7 +253,7 @@ Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" b
 
 ### Pill / eyebrow
 
-`inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black`. The Pricing pill ("Transparent Pricing") uses `py-2` in place of `py-1.5`; everything else is the same. Text and border are both 16.30:1 on white. The border is decorative: the pill is a static `<span>` with no hover, focus or other states, and no responsive classes.
+`inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black`: a 32 px padding box, 34 px with the border, and 8 px below. The same on all four pills (specified 2026-12-29, 8-point grid spec, Batches 3 to 5). Before: `py-1.5 mb-1.5` (6 px, off-grid), and the Pricing pill used `py-2` (38 px), which is now unified. Text and border are both 16.30:1 on white. The border is decorative: the pill is a static `<span>` with no hover, focus or other states, and no responsive classes.
 
 History:
 - 2026-12-29: text changed from `text-brand-green-btn` (3.21:1, fails for 14 px text) to `text-brand-black`. Approved by the owner, option A. Follow-ups spec item 1. Built in `9d1a1e6`.
@@ -159,15 +262,21 @@ History:
 
 ### Card
 
-`rounded-xl border border-gray-200 bg-brand-fff shadow-md p-6`. Pricing cards use `shadow-xl` and a 4 px top border in the package colour. Pricing card sticky header: always `border-b-6 border-transparent`; when stuck, `shadow-sm` plus inline `borderBottomColor` set to the package colour (see banner spec Rev 2.1).
+`rounded-xl border border-gray-200 bg-brand-fff shadow-md p-6`. Pricing cards use `shadow-xl` and a 4 px top border in the package colour. Pricing card sticky header: always `border-b-4 border-transparent`; when stuck, `shadow-sm` plus inline `borderBottomColor` set to the package colour (see banner spec Rev 2.1). The width was `border-b-6` until the 8-point grid spec, Batch 4 (2026-12-29). It now matches the 4 px top accent. Includes list items use `px-4` (was `px-5`, Batch 4).
 
 ### Form field
 
 Updated 2026-12-29 (follow-ups spec item 5). Was `... outline-none focus:border-brand-green`, which gave a 2.04:1 focus cue.
 
-`rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2`
+`rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 text-sm leading-6 text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2`
 
-- Select: prefix `w-full appearance-none` and add `pr-10` for the chevron. File input: append `disabled:opacity-50` and the existing `file:*` classes.
+(8-point grid spec, Batch 5, 2026-12-29: `py-2.5` became `py-2 leading-6`. The padding box is 40 px and the field is 42 px with its border, the same as before.)
+
+- Label-to-field gap: `flex flex-col gap-2` (was `gap-1.5`).
+- Select: prefix `w-full appearance-none` and add `pr-10` for the chevron. The chevron svg is `right-2`, so its drawn end sits 16 px from the field edge, matching `px-4`.
+- Textarea: the same classes without `leading-6`, so multi-line text keeps its 20 px line height.
+- File input: append `disabled:opacity-50 file:mr-4 file:rounded file:border-0 file:bg-brand-green file:px-3 file:py-1 file:text-sm file:leading-6 file:font-semibold file:text-brand-black` (32 px button).
+- Photo rows: `flex items-center justify-between gap-4 rounded-lg border border-gray-200 px-4 py-2 text-sm leading-6 text-brand-black` (40 px padding box).
 - **Focus indicator:** a 2 px `brand-black` outline with a 2 px offset on `:focus-visible`, at 16.30:1 against the white page and the `brand-fff` field. This is the conforming indicator. It meets 1.4.11, and 2.4.13 (AAA). On any `:focus`, including mouse clicks on selects and file inputs where `:focus-visible` does not match, the border changes to `brand-green-btn` (3.21:1 on white) as a supporting "active" cue.
 - **Never use `outline-none` on a field.** In Tailwind v4 it sets `--tw-outline-style: none`, which also cancels `focus-visible:outline-2`, and it removes the ring in forced-colours mode.
 - `bg-brand-fff` is explicit, so the ratio does not depend on the UA field colour.
@@ -177,14 +286,17 @@ Updated 2026-12-29 (follow-ups spec item 5). Was `... outline-none focus:border-
 
 ### Status messages
 
-`rounded-lg px-6 py-3 text-sm` with `bg-green-50 text-green-800` (success, `role="status"`), `bg-red-50 text-red-700` (error, `role="alert"`), `bg-yellow-50 text-yellow-800` (rate limit, `role="alert"`).
+`rounded-lg px-6 py-4 text-sm` (was `py-3`, 12 px, off-grid; Batch 5) with `bg-green-50 text-green-800` (success, `role="status"`), `bg-red-50 text-red-700` (error, `role="alert"`), `bg-yellow-50 text-yellow-800` (rate limit, `role="alert"`).
 
 ### Footer
 
-`<footer className="overflow-x-clip border-t border-gray-200 bg-white">`, container `mx-auto max-w-7xl px-6 py-12 lg:px-8`, grid `grid grid-cols-1 gap-10 sm:grid-cols-3`: brand, Socials, Contact Us. Then a centred `text-xs text-brand-grey` copyright row (`mt-10 border-t border-gray-100 pt-6`).
+Specified 2026-12-29 (8-point grid spec, Batch 1: owner request "footer font slightly bigger"):
 
-- **Brand column** (2026-12-29, `design/specs/2026-12-29-footer-logo-centre.md`): the logo is centred with the tagline centred below it. `flex flex-col items-center gap-6`; logo `h-12 w-auto` (48 x 162.16 px, no `object-contain`); tagline `max-w-xs text-center text-sm text-gray-500`. Centred at every width, with no `sm:` overrides (owner decision, 2026-12-29: option A; option B, left-aligned from `sm`, rejected).
-- Socials and Contact Us columns: left-aligned, heading `text-xs font-semibold tracking-widest text-gray-900`, links `text-gray-500 hover:text-gray-900`.
+`<footer className="overflow-x-clip border-t border-gray-200 bg-white">`, container `mx-auto max-w-7xl px-6 py-12 lg:px-8`, grid `grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3`: brand, Socials, Contact Us. Then a centred `text-sm text-balance text-brand-grey` copyright row (`mt-10 border-t border-gray-100 pt-6`).
+
+- **Grid:** 1 column below 640 px. From 640 to 1023 px the brand column spans both columns (`sm:col-span-2 lg:col-span-1`), with Socials and Contact Us side by side below it. 3 columns from 1024 px. Why: at 16 px the email row is about 225 px, and the 3-column cell at 640 px is 170.67 px, so the email would be clipped and the tagline would run to 4 lines. Owner to confirm (spec section 8 item 1). Before: `sm:grid-cols-3`.
+- **Brand column** (2026-12-29, `design/specs/2026-12-29-footer-logo-centre.md`): the logo is centred with the tagline centred below it. `flex flex-col items-center gap-6 sm:col-span-2 lg:col-span-1`; logo `h-12 w-auto` (48 x 162.16 px, no `object-contain`); tagline `max-w-xs text-center text-base text-balance text-gray-500` (was `text-sm`). Centred at every width (owner decision, 2026-12-29: option A; option B, left-aligned from `sm`, rejected). At most 3 lines at any width, 2 expected.
+- Socials and Contact Us columns: left-aligned, `flex flex-col gap-4`. Heading `text-sm font-semibold tracking-widest text-gray-900` (was `text-xs`). Contact list `flex flex-col gap-2` (was `gap-3`; the row pitch stays 32 px). Contact links `flex items-center gap-2 text-base text-gray-500 hover:text-gray-900` (was `text-sm`), with react-icons at `size={20}` and `shrink-0` (was 16), following the icon rule for `text-base`. Social icons 32 px with `gap-4`.
 
 ### Announcement banner
 
@@ -234,3 +346,6 @@ These are recorded for the site owner and developer. Each is a separate decision
 7. **Redundant `aria-label`s** on links and buttons that repeat the visible text ("Book a Rescue"). Harmless, but do not copy the pattern into new components.
 8. `brand-white` (`#f1f1f1`) is defined but unused.
 9. **Focus is lost when a focused button is disabled or removed** (found 2026-12-29, follow-ups spec item 6). Submit disables itself while sending, and Remove deletes its own button. Focus then falls back to `<body>`, and the next Tab starts from the top of the page. Also, primary buttons have no border, so in forced-colours mode their edge can disappear at rest. Each needs its own small spec. Not fixed.
+10. **Form fields use 14 px text, so iOS Safari zooms the page on focus** (found 2026-12-29, 8-point grid spec, section 8 item 3). 16 px field text would stop it, but it is a noticeable change to the form and needs its own spec. Not fixed.
+11. **Pricing pill used `py-2` while the other pills used `py-1.5`.** Resolved by the 8-point grid spec (all pills `py-1 leading-6`) once Batch 4 ships.
+

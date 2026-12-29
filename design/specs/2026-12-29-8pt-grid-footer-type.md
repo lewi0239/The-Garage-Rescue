@@ -1,0 +1,360 @@
+# Spec: footer type size and the 8-point grid
+
+Status: ready to build in batches. Requests A and B approved by the owner on 2026-12-29. Three open decisions are listed in section 8. Batch 1 has a recommended default and can be built before they are answered.
+Date: 2026-12-29
+Branch: `design/8pt-grid-footer-type` (base `3adce26`)
+Judged from: code only. I read every file in `src/components/`, plus `src/App.tsx`, `src/index.css` and `design/DESIGN.md`. I did not see the owner's screenshot (Image #2), and I have not rendered the page. Pixel values come from Tailwind v4 defaults. Text widths are estimates calibrated from the footer comment in `Footer.tsx` ("in WebKit 1.5px past the viewport" at 640 px, which puts Geist 14 px at about 0.49 em per character). QA confirms them in the acceptance checks.
+
+Requests:
+
+- **A.** Footer text slightly bigger.
+- **B.** Put the whole site on an 8-point grid: multiples of 8 by default, with 4 px half-steps "where it makes sense".
+
+The full rules are in `design/DESIGN.md` under "8-point grid". Section 1 is a summary.
+
+---
+
+## 1. Rules summary
+
+1. **Spacing** (padding, margin, gap, inset, position offsets): multiples of 8. In Tailwind classes that means even steps: `p-2`, `p-4`, `gap-6`, `mt-10`. **Step 10 is 40 px, which is 5 x 8, so it is on the grid.** The brief listed it as off-grid. That was a slip, and `gap-10` and `mt-10` stay.
+2. **4 px (step 1) is allowed in these cases only:** icon-to-label gaps, label-to-field gaps (the default is still 8), row gaps in dense single-line data lists, hit-area expansion (`p-1` with `-m-1`), the focus-ring scroll margin (`scroll-mb-1`), and `py-1` on 32 px compact controls.
+3. **12 px (step 3) is allowed only as padding inside a control:** `py-3` on 48 px controls and `px-3` on 32 px compact controls. It is never a gap, margin, section or card padding, or offset.
+4. **20 px (step 5) is allowed only as an icon size** (`size-5`, the native grid of Heroicons 20/solid). It is never spacing.
+5. **28 px and 36 px spacing (steps 7 and 9), and all fractional steps (2, 6, 10, 14 px), are never allowed.** The exceptions are borders and rings (rule 8) and the derived icon offset (rule 10).
+6. **Single-line controls:** the padding box (content plus padding, border excluded) is 24, 32, 40 or 48 px. `text-sm` has a 20 px line height, so no padding on the 4 px grid can produce a multiple of 8 (20 + 2 x 4/8/12 = 28/36/44). Controls therefore set `leading-6` (24 px) and use `py-1` (32), `py-2` (40) or `py-3` (48). Primary buttons are 48 px.
+7. **Type:** sizes come from the Tailwind named scale only. The size itself is not held to the grid (14, 18, 30 and 60 are fine). Line heights are multiples of 4. `leading-relaxed` on `text-lg` (29.25 px) is replaced by `leading-7` (28 px). Line heights are held to 4, not 8, because a strict 8 would change every heading and paragraph (HOLD 2).
+8. **Borders and outlines are not spacing.** The allowed widths are 1 px (hairline), 2 px (outline button border, focus ring width, focus offset) and 4 px (accent bars). They sit outside the grid count. This already holds in `--header-h` = 48 + 64 + **1** = 113 px. Focus rings are never thinner than 2 px.
+9. **Radii:** 4, 8, 12, 16 or 24 px, or full. 12 (`rounded-xl`, the card radius) is allowed because a radius is a corner curve, not spacing. 2 px (`rounded-xs`) and 6 px (`rounded-md`) are not allowed.
+10. **Exempt:** shadows, drop-shadows, blur and opacity; letter-spacing (em); viewport and percent sizes (`min-h-[90vh]`, `top-1/2`); an image's ratio-derived second dimension; and one derived offset, `mt-0.5` (2 px = (20 - 16) / 2), which centres a `size-4` icon on the first 20 px line of wrapping `text-sm` text.
+11. **Breakpoints:** Tailwind defaults (640, 768, 1024, 1280), all multiples of 8. Values step from one on-grid value to another across breakpoints. Pinned-header heights are on the grid at every breakpoint, and `--header-h` changes in the same commit as any of them. Column counts change at `sm` and `lg` only.
+
+**Effective spacing includes the unlayered margin reset.** `p`, `h1`–`h6`, `ul` and the others in the list get `margin: 0 0 1.5rem` (24 px, on the grid), and that reset beats margin utilities (DESIGN.md Inconsistency 1). So `mt-3`/`mt-4` on Pricing and Contact headings and paragraphs, `mb-2` on the Pricing table caption, and `mt-1` on the photo list do nothing today. Those dead classes are still moved onto the grid, at zero visible impact, so the code reads honestly. When QA reads computed values, a `p`, `h3` or `ul` shows `margin-bottom: 24px`, and that is expected.
+
+---
+
+## 2. Request A: footer type
+
+### Decisions
+
+| Element | Now | New | Why |
+|---|---|---|---|
+| Tagline | `text-sm` 14/20 | `text-base` 16/24, plus `text-balance` | Admin suggestion. Balanced wrap keeps centred lines even. |
+| Contact links | `text-sm` 14/20, icon 16 | `text-base` 16/24, icon **20** | Admin suggestion. Icon follows the existing icon rule (20 next to `text-base`). |
+| Column headings ("Socials", "Contact Us") | `text-xs` 12/16 | `text-sm` 14/20 | Admin suggestion. Headings stay 2 px smaller than the links, set apart by `font-semibold tracking-widest`. |
+| Copyright | `text-xs` 12/16 | `text-sm` 14/20, plus `text-balance` | My call. 12 px is the smallest size on the site, so it would now look out of step with 16 px links. 14 px still sits clearly below the body text. At 320 px it wraps to 2 lines, and `text-balance` breaks it as "© 2026 Garage Rescue." / "All rights reserved." with no orphaned "reserved.". |
+| Contact list gap | `gap-3` 12 | `gap-2` 8 | Off-grid fix. Rows grow from 20 to 24 px, so the row pitch stays 32 px (20 + 12 = 24 + 8). |
+
+Contrast is unchanged and passes: `gray-500` on white is 4.83:1, `gray-900` is above 15:1, and `brand-grey` is 6.99:1.
+
+### The 640 px problem, and the layout fix
+
+At 640 px the 3-column grid gives each column 170.67 px ((592 - 2 x 40) / 3).
+
+- **Email link.** Today the row is about 196 px (16 px icon + 8 px gap + about 172 px of 14 px text), already 1.5 px past the viewport in WebKit, which is why the footer has `overflow-x-clip`. At 16 px with a 20 px icon it is about 225 px. It would end about 30 px past the viewport, and `overflow-x-clip` would cut off "…ue.com". **That breaks the site.**
+- **Tagline.** At 16 px, about 4 lines in 170 px. That breaks the 3-line maximum.
+
+A 3-column layout cannot hold 16 px text until about 791 px. The next breakpoint in use is `lg` (1024 px), where each column is 293.33 px and the email row fits with about 68 px to spare.
+
+**Recommended (option C, built in Batch 1):** 2 columns from `sm`, 3 from `lg`.
+
+- Below 640 px: unchanged, 1 column.
+- 640 to 1023 px: the brand column spans both columns and stays centred, with Socials and Contact Us side by side below it (276 px each at 640). The tagline is `min(320, 592)` = 320 px wide, 2 lines. The email row ends at about x 565, inside the 616 px content edge.
+- 1024 px and up: 3 columns, as today. Tagline 2 lines.
+- Cost: from 640 to 1023 px the footer gets about 190 px taller (about 356 px of content instead of about 164 px). It is the last thing on the page and static, so nothing moves while the page is used, and there is no layout shift.
+
+**Fallback (option B, not recommended):** keep 3 columns at `sm` and step the text back down only in that range: `text-base sm:text-sm lg:text-base` on the tagline and links, and replace `size={20}` on the icons with `className="size-5 shrink-0 sm:size-4 lg:size-5"`. The text then gets bigger on phones and desktops but not on tablets. That is inconsistent and harder to maintain, so it is offered only if the owner does not want the 640 to 1023 layout to change.
+
+---
+
+## 3. Audit: off-grid values
+
+Impact: **none** = no visible change, **minor** = 4 px or less, or only inside an overlay, **noticeable** = a visitor comparing before and after would see it.
+
+### `src/components/Footer.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| F6 | 62 | `gap-3` (contact list) | 12 | `gap-2` | 8 | none (pitch stays 32) |
+
+Everything else is on the grid: `py-12`, `px-6`, `lg:px-8`, `gap-10`, `gap-6`, `gap-4`, `gap-2`, `h-12`, `max-w-xs`, `mt-10`, `pt-6`, 32 px social icons. The type changes (F1–F5) and the grid change (F7) are request A, in section 2.
+
+### `src/components/SpringBanner.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| B1 | 11 | `gap-x-3` (base; `sm:gap-x-4` already) | 12 | `gap-x-4` at all widths, remove `sm:gap-x-4` | 16 | minor (+4 px below 640) |
+| B2 | 18 | `gap-1.5` (label to arrow) | 6 | `gap-2` | 8 | minor (arrow 2 px further out, `sm` and up) |
+| B3 | 18 | `px-2.5` (base) | 10 | `px-3` (compact-control padding) | 12 | minor (CTA +4 px wide below 640) |
+| B4 | 18 | `py-1` with 20 px line height (padding box 28) | 28 | `py-1 leading-6` (padding box 32) | 32 | minor (CTA 32 to 36 px tall with border, below 640) |
+| B5 | 18 | `sm:py-1.5` (padding box 32 at `sm`, 36 at `lg` with `text-base`) | 6 | removed; `py-1 leading-6` gives 32 at every width | 32 | none at `sm` (36 total either way); minor at `lg` (40 to 36 total) |
+
+The banner stays `h-12` / `sm:h-14`, so `--header-h` does not change. Width at 320 px: message about 165 px, gap 16, CTA about 90 px (62 text, 24 padding, 4 border), about 271 px in total, against 288 available. That leaves about 17 px spare (25 today).
+
+### `src/components/Navbar.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| N1 | 50 | `space-x-1` (between desktop links) | 4 | removed (links touch; text is 32 px apart through `px-4`) | 0 | minor (row 8 px narrower) |
+| N2 | 55 | nav link `py-2` + 20 px line height (36) | 36 | `py-2 leading-6` | 40 | minor (inside the fixed `h-16`) |
+| N3 | 55 | nav link `rounded-md` | 6 | `rounded-lg` | 8 | none (no fill; only the UA focus ring corner) |
+| N4 | 69 | desktop CTA `py-2` (36) | 36 | `py-2 leading-6` | 40 | minor (decision 2 asks about 48) |
+| N5 | 27 | menu button `rounded-md` | 6 | `rounded-lg` | 8 | minor (hover fill corner) |
+| N6 | 82 | panel `pt-3` | 12 | `pt-4` | 16 | minor (overlay) |
+| N7 | 82 | panel `space-y-1` | 4 | removed | 0 | minor (overlay) |
+| N8 | 88 | menu link `px-3` | 12 | `px-2`. The text then starts 24 px from the screen edge, in line with the menu icon's 24 px box (`px-4` + `p-2`). | 8 | minor (text 4 px left, overlay) |
+| N9 | 88 | menu link `rounded-md` | 6 | `rounded-lg` | 8 | none |
+| N10 | 96 | menu CTA `py-2` (36) | 36 | `py-3 leading-6` | 48 | minor (overlay; now meets the 44 px primary minimum) |
+
+At 640 px the desktop row is tight: about 588 px of 592, by estimate. N1 makes it 8 px narrower, and nothing in this batch makes it wider.
+
+### `src/components/Hero.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| H1 | 12 | pill `py-1.5` + 20 px line height | 6 | `py-1 leading-6` (padding box 32, 34 with border, the same as today) | 4 | none |
+| H2 | 12 | pill `mb-1.5` | 6 | `mb-2` | 8 | minor (+2 px) |
+| H3 | 21 | lead `leading-relaxed` on `text-lg` | 29.25 | `leading-7` | 28 | minor (-1.25 px per line) |
+| H4 | 29 | CTA `py-3` + 20 px line height (44) | 44 | `py-3 leading-6` | 48 | minor (+4 px) |
+
+Exempt: `min-h-[90vh]`, `drop-shadow-[8px_10px_6px_…]` (paint), and the image's `h-auto`.
+
+### `src/components/About.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| A1 | 15 | pill `py-1.5` | 6 | `py-1 leading-6` | 4 | none |
+| A2 | 15 | pill `mb-1.5` | 6 | `mb-2` | 8 | minor (+2 px) |
+| A3 | 26, 33 | `leading-relaxed` on `text-lg` (x2) | 29.25 | `leading-7` | 28 | minor (about -5 px per paragraph) |
+| A4 | 41 | CTA `py-3` (44) | 44 | `py-3 leading-6` | 48 | minor (+4 px) |
+
+Stat cards (`gap-6`, `gap-2`, `p-6`, `rounded-xl`) are on the grid.
+
+### `src/components/Pricing.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| P1 | 256 | pill `py-2` + 20 px line height (padding box 36) | 36 | `py-1 leading-6` (32), the same as the other pills | 32 | minor (-4 px; resolves the documented pill variant) |
+| P2 | 256 | pill `mb-1.5` | 6 | `mb-2` | 8 | minor (+2 px) |
+| P3 | 265 | lead `mt-3` (dead, reset wins) | 12 | `mt-4` | 16 | none |
+| P4 | 147 | sticky header `border-b-6` | 6 | `border-b-4`, matching the card's `border-t-4` accent | 4 | minor (header 2 px shorter, stuck bar 2 px thinner) |
+| P5 | 190 | includes `li` `px-5` | 20 | `px-4` | 16 | minor (list 4 px further left; 8 px more line width) |
+| P6 | 221 | "Book {Package}" `py-2.5` (40) | 10 | `py-3 leading-6` | 48 | **noticeable** (+8 px per card; brings the primary button from 40 px, below the 44 px minimum, to 48) |
+
+Kept: `gap-1` in the price table (dense rows, allowed 4 px), `mt-0.5` on `CheckIcon` (derived offset, rule 10), `p-8`, `mx-6`, `gap-4`, `mt-10`, `border-t-4`, `rounded-xl`, `rounded-lg`. `mt-4` on the h2 and `mb-2` on the table caption are dead but on the grid.
+
+### `src/components/Contact.tsx`
+
+| ID | Line | Current | px | Replacement | px | Impact |
+|---|---|---|---|---|---|---|
+| C1 | 211 | pill `py-1.5` | 6 | `py-1 leading-6` | 4 | none |
+| C2 | 211 | pill `mb-1.5` | 6 | `mb-2` | 8 | minor (+2 px) |
+| C3 | 220 | lead `mt-3` (dead) | 12 | `mt-4` | 16 | none |
+| C4 | 220 | lead `leading-relaxed` | 29.25 | `leading-7` | 28 | minor |
+| C5 | 240, 258, 279, 300, 342, 385, 405 | field group `gap-1.5` (x7) | 6 | `gap-2` | 8 | minor (+2 px per group, about +14 px on the form) |
+| C6 | 255, 273, 294 | input `py-2.5` + 20 px line height (x3) | 10 | `py-2 leading-6` (padding box 40, 42 with border, the same as today) | 8 | none |
+| C7 | 315, 355 | select `py-2.5` (x2) | 10 | `py-2 leading-6` | 8 | none |
+| C8 | 325, 365 | chevron `right-3` (x2) | 12 | `right-2`. The drawn chevron's right end then sits 16 px from the field edge, matching `px-4`. | 8 | minor (4 px right) |
+| C9 | 400 | textarea `py-2.5` | 10 | `py-2`. It keeps its 20 px line height for multi-line reading. The height of a resizable multi-line box is content-driven, so only its padding is checked. | 8 | minor (122 to 118 px) |
+| C10 | 421 | file input `py-2.5` | 10 | `py-2 leading-6` (padding box = 32 px button + 16 = 48) | 8 | minor (about -4 px; QA measures) |
+| C11 | 421 | `file:py-1.5` + 20 px line height (32) | 6 | `file:py-1 file:leading-6` (32) | 4 | none |
+| C12 | 421 | `file:rounded-md` | 6 | `file:rounded` | 4 | minor |
+| C13 | 428 | photo list `mt-1` (dead, reset wins) | 4 | removed | 0 | none |
+| C14 | 432 | photo row `gap-3` | 12 | `gap-4` | 16 | minor |
+| C15 | 432 | photo row `py-2` + 20 px line height (36) | 36 | `py-2 leading-6` (40) | 40 | minor (+4 px per row) |
+| C16 | 454 | submit `py-3` (44) | 44 | `py-3 leading-6` | 48 | minor (+4 px) |
+| C17 | 462, 470, 478, 486 | status messages `py-3` (x4) | 12 | `py-4` | 16 | minor (+8 px; content-driven boxes, so only padding is checked) |
+
+`file:px-3` stays (compact-control padding, rule 3). "Remove" (`-m-1 p-1`, `text-xs`, 24 px) stays exactly as it is. `scroll-mb-1` stays (rule 2).
+
+### `src/App.tsx` and `src/index.css`
+
+No off-grid values. `--header-h` (113 / 121 / 0 px) = banner 48 or 56 + navbar 64 + 1 px hairline. No height in this spec changes, so **leave `--header-h` and the fixed banner and navbar heights alone**. The reset margin (24), the base line height (1.5 at 16 px = 24), the animation distances (16, 32) and the focus-scroll clearance (`--header-h + 8` in `Contact.tsx`) are on the grid.
+
+### Counts
+
+47 audit rows (instances are counted once per row):
+
+| Impact | Rows | IDs |
+|---|---|---|
+| none | 12 | F6, N3, N9, H1, A1, P3, C1, C3, C6, C7, C11, C13 |
+| minor | 34 | B1–B5, N1, N2, N4–N8, N10, H2–H4, A2–A4, P1, P2, P4, P5, C2, C4, C5, C8–C10, C12, C14–C17 |
+| noticeable | 1 | P6 |
+
+Request A adds 6 footer changes: F1–F3 and F5 (requested type sizes, noticeable by design), F4 (icon 16 to 20, minor) and F7 (2-column footer from 640 to 1023, noticeable, decision 1).
+
+---
+
+## 4. HOLD (not proposed)
+
+| # | Item | Why held |
+|---|---|---|
+| H-1 | Move the global margin reset into `@layer base` | It would bring every dead margin utility to life and change heading and paragraph spacing in every section. That is a large layout shift. It is already a separate decision (Inconsistency 1). |
+| H-2 | Line heights held to 8 instead of 4 | `text-sm` 20 to 24 everywhere, `text-lg` 28 to 32, `text-3xl` 36 to 40, `text-6xl` 60 to 64. Every heading and paragraph would grow, which is a large layout shift. |
+| H-3 | Font sizes snapped to multiples of 8 or 4 | 14 px labels and buttons would become 12 or 16, and 18/30/36/60 headings would change. That is a type-scale change, and the type scale belongs to the brand. |
+| H-4 | Hero drop-shadow `[8px_10px_6px]` tidied to 8/8/8 | Paint only, so it is exempt from the grid. Changing it would alter how the brand illustration looks. |
+| H-5 | Focus ring or offset below 2 px, or "Remove" offset 0 changed to 2 | Owner guardrail, and the row has no room (DESIGN.md "Inline text action"). Kept as explicit exceptions. |
+| H-6 | "Remove" target smaller than 24 px, or any primary button below 44 px | Owner guardrail. This spec only raises target sizes. |
+
+---
+
+## 5. Shared class patterns (new or changed)
+
+These go into DESIGN.md "Components". Developers copy them exactly.
+
+- **Pill:** `inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black` (34 px with border, all four pills).
+- **Primary CTA (link or button):** `rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2`. That is 48 px. Self-starting: prefix `self-start`. Full width: prefix `block w-full` and add `text-center` with no `px-6`. Submit: `px-8`, plus `scroll-mb-1 disabled:opacity-50`. The focus ring classes are added now because DESIGN.md says to add them "when they are next touched", and this spec touches every one.
+- **Compact header CTA (navbar):** `rounded-lg bg-brand-green px-4 py-2 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2`, 40 px.
+- **Form field:** `rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 text-sm leading-6 text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2`. Textarea: the same without `leading-6`.
+
+`leading-6` must take effect over the `text-*` line height. In Tailwind v4, `leading-*` sets `--tw-leading`, which `text-*` reads first, so it wins whatever the class order. QA checks the computed `line-height: 24px`.
+
+---
+
+## 6. Build batches
+
+Build them in order, one PR each, QA between batches. Classes are given in full. Anything not listed stays as it is.
+
+### Common acceptance (every batch)
+
+Chromium, Firefox and WebKit at 320, 390, 640, 1024 and 1280 px wide (portrait height about 740 for phones, 800 for desktop).
+
+1. **No horizontal scroll:** `document.documentElement.scrollWidth === document.documentElement.clientWidth` at every width, and at 1280 with 200% zoom.
+2. **No breakage:** nothing in the batch's section wraps, clips or overlaps that did not before, and no single-line control wraps.
+3. **axe `color-contrast`: 0 violations.**
+4. **Header:** `<header>` measures 113 px below 640 and 121 px from 640, and `getComputedStyle(document.documentElement).getPropertyValue('--header-h')` matches.
+5. **Anchors:** "Book a Rescue" in the banner, and the navbar links, land each section top at the header's bottom edge (113 / 121 px).
+6. **Grid check:** for each changed element, computed `padding-*`, `gap`/`row-gap`/`column-gap`, `margin-*` and fixed `height`, measured without borders, are multiples of 8, or of 4 in the allowed cases listed for that batch. `margin-bottom: 24px` on `p`, `h*` and `ul` comes from the reset and is expected.
+7. **Focus rings:** Tab through the batch's controls. Each shows a 2 px ring at a 2 px offset (0 for "Remove") in the documented colour, with nothing clipped.
+
+### Batch 1: footer (`src/components/Footer.tsx`)
+
+| Line | Change to |
+|---|---|
+| 15 | `grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3` |
+| 17 | `flex flex-col items-center gap-6 sm:col-span-2 lg:col-span-1` |
+| 25 | `max-w-xs text-center text-base text-balance text-gray-500` |
+| 32, 58 | `text-sm font-semibold tracking-widest text-gray-900` |
+| 62 | `flex flex-col gap-2` |
+| 69, 79, 89 | `flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900` |
+| 71, 81, 91 | `<MdPhone size={20} className="shrink-0" aria-hidden="true" />` (and the same for `MdEmail`) |
+| 100 | `text-center text-sm text-balance text-brand-grey` |
+
+`overflow-x-clip` and its comment stay.
+
+Batch 1 acceptance (plus the common checks):
+
+1. Computed: tagline 16 px / 24 px; headings 14 px / 20 px, letter-spacing 1.4 px; contact links 16 px / 24 px with a 24 px link box; contact icons 20 x 20; list `row-gap: 8px`, so rows start 32 px apart; copyright 14 px / 20 px.
+2. Layout: 1 column at 320 and 390; at 640 and 768, the brand column centred across the full width with Socials and Contact Us side by side below it; 3 columns at 1024 and 1280.
+3. Tagline: centred under the logo, 3 lines or fewer at every width (expected: 2). Record the counts.
+4. Email: "sales@thegaragerescue.com" fully visible at every width, with its right edge inside the content box (616 px at 640, 992 px at 1024). Nothing clipped by `overflow-x-clip`.
+5. Copyright: 1 line from 390, and at 320 2 balanced lines ("© 2026 Garage Rescue." / "All rights reserved.").
+6. On a real phone (iOS Safari and Android Chrome, portrait): the footer reads as above, links are tappable, and there is no sideways scroll.
+
+### Batch 2: banner and navbar (`SpringBanner.tsx`, `Navbar.tsx`)
+
+`SpringBanner.tsx`
+
+| Line | Change to |
+|---|---|
+| 11 | `mx-auto flex h-12 max-w-7xl flex-nowrap items-center justify-center gap-x-4 whitespace-nowrap px-4 text-sm sm:h-14 sm:px-6 sm:text-base lg:px-8 lg:text-lg` |
+| 18 | `inline-flex items-center gap-2 rounded-lg border-2 border-brand-green px-3 py-1 text-sm leading-6 font-semibold text-brand-green outline-brand-fff transition-[color,background-color,border-color] hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4 lg:text-base` |
+
+`Navbar.tsx`
+
+| Line | Change to |
+|---|---|
+| 27 | `group relative inline-flex items-center justify-center rounded-lg p-2 text-brand-grey outline-brand-black hover:bg-brand-black/5 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 50 | `flex items-center` |
+| 55 | `rounded-lg px-4 py-2 text-sm leading-6 font-medium text-brand-grey transition-colors hover:text-brand-black` |
+| 69 | `rounded-lg bg-brand-green px-4 py-2 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 82 | `border-t border-brand-black/10 px-4 pb-4 pt-4` |
+| 88 | `block rounded-lg px-2 py-2 text-base font-medium text-brand-grey transition-colors hover:text-brand-black` |
+| 96 | `mt-2 block rounded-lg bg-brand-green px-4 py-3 text-center text-sm leading-6 font-semibold text-brand-black outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-2` |
+
+Batch 2 acceptance:
+
+1. Banner: still 48 / 56 px. The CTA is 36 px tall including its 2 px border at 320, 640 and 1024, with `line-height: 24px`, `padding-block: 4px`, `padding-inline` 12 below 640 and 16 from 640. Gap to the arrow 8. No wrap at 320 (record the spare width), "Book now" with no arrow below 640.
+2. Banner focus ring (white) fully visible inside the dark bar at 320 and 640.
+3. Navbar: still 64 px plus a 1 px border. Desktop links 40 px tall with no gap between them. Desktop CTA 40 px. Menu button 40 x 40. At 640 the logo, links and CTA sit on one line with no overlap. Record the spare width.
+4. Mobile menu (390): `padding-top: 16px`, links 40 px tall with no gaps, link text starting 24 px from the screen edge, CTA 48 px tall 8 px below the last link. The menu still overlays the page and the header stays 113 px.
+5. Common checks 4 and 5 (header height, anchors) pass at every width.
+
+### Batch 3: hero and About (`Hero.tsx`, `About.tsx`)
+
+| File:line | Change to |
+|---|---|
+| Hero 12, About 15 | `inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black` |
+| Hero 21 | `max-w-lg text-lg leading-7 text-brand-black` |
+| About 26, 33 | `text-lg leading-7 text-brand-grey` |
+| Hero 29, About 41 | `self-start rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2` |
+
+Batch 3 acceptance:
+
+1. Pills 34 px tall (32 plus border), `line-height: 24px`, `margin-bottom: 8px`. Pill bottom to heading top 32 px (24 gap + 8).
+2. Lead paragraphs `line-height: 28px`.
+3. CTAs 48 px tall, with a black 2 px ring at a 2 px offset on Tab.
+4. Hero content still vertically centred within `min-h-[90vh]`, and the illustration unchanged. About's stat grid unchanged.
+
+### Batch 4: Pricing (`Pricing.tsx`)
+
+| Line | Change to |
+|---|---|
+| 147 | the same template string with `border-b-6` replaced by `border-b-4` (nothing else changes) |
+| 190 | `flex items-start gap-2 px-4 text-sm text-brand-grey` |
+| 221 | `block w-full rounded-lg bg-brand-green py-3 text-center text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 256 | `inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black` |
+| 265 | `mt-4 max-w-2xl text-lg text-brand-grey` |
+
+Batch 4 acceptance:
+
+1. "Book {Package}" buttons 48 px tall, with the ring on Tab.
+2. Sticky card header: `border-bottom-width: 4px` at rest (transparent) and when stuck (package colour). Its height does not change between the two states (re-run banner spec Rev 2.1 check: jump to `#contact` from 1500 px scroll at 620 to 639 px wide lands at 113 px).
+3. Stuck only when actually pinned, never for cards below the fold (unchanged behaviour).
+4. Includes list: `padding-inline: 16px`, check icons still centred on the first line of each item.
+5. Pricing pill 34 px, the same as the other three.
+
+### Batch 5: contact form (`Contact.tsx`)
+
+| Line(s) | Change to |
+|---|---|
+| 211 | the pill string from Batch 3 |
+| 220 | `mt-4 text-lg leading-7 text-brand-grey` |
+| 240, 258, 279, 300, 342, 385, 405 | `flex flex-col gap-2` |
+| 255, 273, 294 | `rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 text-sm leading-6 text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 315, 355 | `w-full appearance-none rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 pr-10 text-sm leading-6 text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 325, 365 | `pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-brand-grey` |
+| 400 | `rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2` |
+| 421 | `rounded-lg border border-gray-200 bg-brand-fff px-4 py-2 text-sm leading-6 text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 file:mr-4 file:rounded file:border-0 file:bg-brand-green file:px-3 file:py-1 file:text-sm file:leading-6 file:font-semibold file:text-brand-black` |
+| 428 | `flex flex-col gap-2` |
+| 432 | `flex items-center justify-between gap-4 rounded-lg border border-gray-200 px-4 py-2 text-sm leading-6 text-brand-black` |
+| 454 | `self-start rounded-lg bg-brand-green px-8 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50` |
+| 462, 470, 478, 486 | `rounded-lg px-6 py-4 text-sm` followed by the existing colour classes |
+
+Batch 5 acceptance:
+
+1. Label to control gap 8 px. Text inputs and selects 42 px including the border (40 padding box), `line-height: 24px`. Textarea 118 px including the border at `rows=5`, `line-height: 20px`. File input padding box 48 (±1) with a 32 px file button. Record the actual value in each engine.
+2. Select chevrons: drawn chevron's right end 16 px from the field's right border. Placeholder and value text never runs under it.
+3. Photo rows (add 1 to 3 photos): 40 px padding box, gap 16. "Remove" still 24 px tall with `line-height: 16px` (it must not pick up the row's `leading-6`), and its offset-0 ring clears the row border by 6 px.
+4. Submit 48 px; status messages `padding-block: 16px` (trigger the validation error to check).
+5. **Item 3 focus scroll:** re-run every acceptance check in `design/specs/2026-12-29-small-follow-ups.md` item 3 (including 1a and 6) and item 4.3 check 5, at 390x740 and 1280x800, Tab and Shift+Tab, with both reduced-motion settings. Every label top must be at least `--header-h + 8` after the scroll settles, and every control's bottom edge plus its 4 px `scroll-margin-bottom` must be inside the viewport.
+6. Focus rings on every field and the submit button: 2 px black at a 2 px offset, not clipped.
+7. iOS Safari on a real phone: note whether focusing a field zooms the page (expected yes, it does today; see decision 3). This batch must not make it worse.
+
+---
+
+## 7. DESIGN.md changes made with this spec
+
+- New section "8-point grid" with the full rules.
+- Typography: lead paragraph `leading-7`, button and pill labels `leading-6`, footer roles updated.
+- Components: primary button, navbar CTA, outline button, icon button, pill, card (stuck border 4 px), form field, status messages and footer updated to the new classes, each marked "specified 2026-12-29, Batch N".
+- Layout: footer grid from `sm` and `lg`.
+- Inconsistencies: Pricing pill variant marked resolved by Batch 4; new item 10 (14 px form fields zoom on iOS).
+
+---
+
+## 8. Decisions for the owner
+
+1. **Footer layout from 640 to 1023 px.** 16 px footer text does not fit 3 columns at 640 (the email would be cut off). Recommended: brand on top, Socials and Contact Us side by side below it, 3 columns from 1024 (Batch 1 builds this). The alternative is to keep 3 columns there and keep that range at 14 px.
+2. **Navbar "Book a Rescue" size.** It goes from 36 to 40 px. The other primary buttons are 48. Keep 40 (compact header button, recommended), or make it 48 to match the 44 px primary rule exactly (`py-3`, 8 px clear above and below in the 64 px bar).
+3. **Form text size on phones (not in this spec).** Fields use 14 px text, so iOS Safari zooms in when a field is focused. Moving fields to 16 px stops that but makes the form noticeably bigger. It needs its own spec if wanted.
+4. **Strict 8 px line heights (HOLD 2).** Not recommended. Listed so the owner knows the system uses 4 px for line heights, and why.
