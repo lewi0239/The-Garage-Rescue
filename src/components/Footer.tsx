@@ -14,15 +14,15 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-3">
           {/* Column 1 — Brand */}
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col items-center gap-6">
             <img
               src="/gr-logo.png"
               alt="Garage Rescue logo"
               width={777}
               height={230}
-              className="h-12 w-auto object-contain"
+              className="h-12 w-auto"
             />
-            <p className="max-w-xs text-sm text-gray-500">
+            <p className="max-w-xs text-center text-sm text-gray-500">
               Reclaim your space. Professional garage organization solutions.
             </p>
           </div>
