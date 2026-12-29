@@ -60,6 +60,19 @@ Rules that follow from this:
 | Hint / fine print | `text-xs text-brand-grey` |
 | Footer heading | `text-xs font-semibold tracking-widest text-gray-900` |
 
+## Icons
+
+Rule from 2026-12-29 (spring banner Rev 2.2):
+
+- **Library:** Heroicons (`@heroicons/react`). Do not add another icon set for new UI. (`react-icons` is in the stack; leave existing uses alone.)
+- **Standalone icon controls** (for example the navbar menu button): `24/outline`, `size-6`, as in `Bars3Icon`.
+- **Icons inside a text button or link:** `20/solid`, `size-4` next to `text-sm`, `size-5` next to `text-base`. Always `shrink-0`, coloured by `currentColor`, spaced with the parent's `gap-*`.
+- **Decorative icons** next to a visible label are `aria-hidden="true"` with no `<title>`. The label is the accessible name.
+- **No text glyphs as icons** (`→`, `↓`, `›`). Their shape, weight and baseline depend on which font supplies the character, so they render differently across platforms.
+- **Responsive show/hide on `<svg>` icons uses Tailwind's `!` modifier**, for example `hidden! sm:block!` (compiles to `display: none !important`, and `display: block !important` from 40rem). Reason: `src/index.css` has an unlayered `img, picture, svg { max-width: 100%; display: block; }` reset, and in Tailwind v4 unlayered CSS beats `@layer utilities` regardless of specificity, so plain `hidden` / `sm:hidden` on an SVG is ignored. Apply `!` to the display utilities only, not to size or colour. This rule holds while the unlayered reset exists (see Inconsistencies 1). Found in spring banner Rev 2.2, where plain `hidden` left the arrow visible on phones and grew the CTA by 22 px.
+  - Possible future system change (not made): move the global resets into `@layer base`, after which the `!` modifiers can be removed. This has site-wide impact, because the same unlayered block also sets heading, paragraph and list margins that many components currently rely on. It needs its own spec and a full visual check of every section.
+- Hand-drawn inline SVG chevrons in the Contact form selects (`Contact.tsx`) predate this rule. They use `currentColor` and are fine as they are.
+
 ## Layout and spacing
 
 - Breakpoints: Tailwind defaults. `sm` 640 px, `lg` 1024 px are the ones in use. Mobile is the base style.
@@ -100,7 +113,9 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 
 Added 2026-12-28 for the announcement banner. Use this for a CTA on `brand-black` that sits near a filled primary button, so the two do not compete.
 
-`inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5`. Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
+`inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5 lg:text-base`. (2026-12-29: `lg:text-base` added here to match the built banner; it was missing from this entry.) Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
+
+Trailing icon (2026-12-29, banner spec Rev 2.2): a Heroicons 20/solid icon placed after the label, `aria-hidden="true"`, with `size-4 shrink-0 lg:size-5` (16 px, 20 px from `lg`), using the link's `gap-1.5` and `currentColor`. The icon's direction matches where the link goes: `ArrowDownIcon` for an in-page anchor further down the page (the banner's "Book a Rescue" to `#contact`). Do not use text arrow glyphs (`→`, `↓`). The banner hides the icon below 640 px (`hidden! sm:block!`, see "Icons") to fit the 320 px width.
 
 ### Pill / eyebrow
 
@@ -120,7 +135,7 @@ Added 2026-12-28 for the announcement banner. Use this for a CTA on `brand-black
 
 ### Announcement banner
 
-Spec: `design/specs/spring-2027-banner.md` (Rev 2). A full-width `bg-brand-black` bar above the navbar, pinned with it inside the shared `<header>`. Height `h-12` (48 px) below 640 px and `h-14` (56 px) from `sm` up, single line (`flex-nowrap whitespace-nowrap`). Message `text-sm sm:text-base lg:text-lg` in `brand-fff`, CTA is the outline button on dark. Markup is `<section aria-label>`, not `<aside>`, because it sits inside the banner landmark. This is the system's only dark surface. Reuse it for any future site-wide notice rather than adding a new colour.
+Spec: `design/specs/spring-2027-banner.md` (Rev 2.2). A full-width `bg-brand-black` bar above the navbar, pinned with it inside the shared `<header>`. Height `h-12` (48 px) below 640 px and `h-14` (56 px) from `sm` up, single line (`flex-nowrap whitespace-nowrap`). Message `text-sm sm:text-base lg:text-lg` in `brand-fff`, CTA is the outline button on dark: "Book now" with no icon below 640 px, and "Book a Rescue" with a trailing `ArrowDownIcon` from `sm` up. Markup is `<section aria-label>`, not `<aside>`, because it sits inside the banner landmark. This is the system's only dark surface. Reuse it for any future site-wide notice rather than adding a new colour.
 
 ## Motion
 
@@ -137,7 +152,7 @@ Plain, friendly, local. Short sentences. Ottawa named often. Main action is "Boo
 
 These are recorded for the site owner and developer. Each is a separate decision.
 
-1. **Global margin reset beats Tailwind utilities.** `src/index.css` sets `p, h1–h6, ul, ... { margin: 0 0 1.5rem }` outside any `@layer`. In Tailwind v4, utilities live in `@layer utilities`, and unlayered CSS wins over layered CSS. So `mt-3`, `mt-4`, `m-0` and similar on those elements are overridden (for example the Pricing and Contact lead `<p className="mt-3">`). Fix: wrap the reset in `@layer base`. Until then, new components should avoid relying on margin utilities on those elements.
+1. **Global margin reset beats Tailwind utilities.** `src/index.css` sets `p, h1–h6, ul, ... { margin: 0 0 1.5rem }` outside any `@layer`. In Tailwind v4, utilities live in `@layer utilities`, and unlayered CSS wins over layered CSS. So `mt-3`, `mt-4`, `m-0` and similar on those elements are overridden (for example the Pricing and Contact lead `<p className="mt-3">`). Fix: wrap the reset in `@layer base`. Until then, new components should avoid relying on margin utilities on those elements. The same applies to `display` on `img, picture, svg` (an unlayered `display: block` reset): responsive display toggles on those need the `!` modifier (see "Icons"). Moving the resets into `@layer base` would change heading and paragraph margins site-wide, so it is a separate decision.
 2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border.
 3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes).
 4. **Footer uses default grey palette** (`bg-white`, `text-gray-500`, `text-gray-900`, `border-gray-100/200`) instead of brand tokens. `gray-500` (`#6b7280`) on white is 4.83:1 and passes, so this is consistency, not accessibility.

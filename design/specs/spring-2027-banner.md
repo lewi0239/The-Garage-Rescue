@@ -1,7 +1,7 @@
 # Spec: Spring 2027 booking banner
 
-Status: ready to build (Revision 2.1)
-Judged from: code only (no screenshot). Read `src/App.tsx`, `src/components/SpringBanner.tsx`, `src/components/Navbar.tsx`, `src/components/Pricing.tsx`, `src/index.css` on `feature/sticky-banner` at `6ecf028`.
+Status: ready to build (Revision 2.2)
+Judged from: code only (no screenshot). Read `src/App.tsx`, `src/components/SpringBanner.tsx`, `src/components/Navbar.tsx`, `src/components/Pricing.tsx`, `src/index.css` on `feature/sticky-banner` at `6ecf028`. Rev 2.2 read `src/components/SpringBanner.tsx`, `src/components/Navbar.tsx` and `src/components/Contact.tsx` on `fix/banner-arrow` at `3cc52a4`.
 
 ## Revision history
 
@@ -10,6 +10,8 @@ Judged from: code only (no screenshot). Read `src/App.tsx`, `src/components/Spri
 | 1 | 2026 (shipped in `6ecf028`) | Slim static strip (36 px desktop) above the sticky navbar. It scrolled away. |
 | 2 | 2026-12-28 | Owner feedback: the banner should stay pinned **with** the navbar and be **larger**. The banner and navbar now form one sticky header unit. The banner is 48 px tall on mobile and 56 px from `sm` up. The CTA becomes an outline button. Adds a `--header-h` variable for anchor offsets and the Pricing sticky headers. Sections below replace Rev 1. Rev 1 decisions that still hold are kept. |
 | 2.1 | 2026-12-28 | Pricing sticky card header: the 6 px bottom border is always reserved (transparent) so the stuck state causes no layout shift, and "stuck" only applies when the header is actually pinned. See "Rev 2.1: Pricing stuck state". |
+| 2.2 | 2026-12-29 | Owner request: the CTA arrow points **down**, because the link scrolls down to `#contact`. The `→` text glyph becomes a Heroicons `ArrowDownIcon` (20/solid), from `sm` up only. Phones unchanged. See "Rev 2.2: CTA arrow points down". |
+| 2.2 (build note) | 2026-12-29 | Developer finding accepted: the icon's display toggles use Tailwind's `!` modifier (`hidden! sm:block!`), because the unlayered `img, picture, svg { display: block }` reset in `src/index.css` beats `@layer utilities`. Without it the arrow showed on phones and the CTA grew 22 px. |
 
 Rev 1 said "do not make the banner sticky" because the Pricing offsets assumed a 64 px header. Rev 2 overrides that at the owner's request and fixes the offsets in the same change (see "Offsets that depend on the header").
 
@@ -71,6 +73,8 @@ The banner height is fixed with `h-12` / `h-14`, not padding. It must not change
 Build target for `src/components/SpringBanner.tsx`:
 
 ```tsx
+import { ArrowDownIcon } from "@heroicons/react/20/solid";
+
 <section
   aria-label="Booking announcement"
   className="bg-brand-black text-brand-fff"
@@ -86,7 +90,10 @@ Build target for `src/components/SpringBanner.tsx`:
     >
       <span className="sm:hidden">Book now</span>
       <span className="hidden sm:inline">Book a Rescue</span>
-      <span aria-hidden="true" className="hidden sm:inline">→</span>
+      <ArrowDownIcon
+        aria-hidden="true"
+        className="hidden! size-4 shrink-0 sm:block! lg:size-5"
+      />
     </a>
   </div>
 </section>
@@ -109,8 +116,10 @@ Notes for the developer:
 | Message | `text-sm` 14/20, regular. "Spring 2027" `font-semibold` | `text-base` 16/24 | `text-lg` 18/28 |
 | Message copy | "Now booking **Spring 2027**" | "Now booking for **Spring 2027**" | same as `sm` |
 | Gap message to CTA | `gap-x-3` 12 px | `gap-x-4` 16 px | 16 px |
-| CTA label | "Book now" | "Book a Rescue →" | "Book a Rescue →" |
+| CTA label | "Book now" | "Book a Rescue" + down arrow icon | "Book a Rescue" + down arrow icon |
 | CTA text | `text-sm` 14/20 `font-semibold` | `text-sm` 14/20 | `text-base` 16/24 |
+| CTA arrow (Rev 2.2) | none (`hidden!`) | `ArrowDownIcon` 20/solid, `size-4` 16 px, `sm:block!` | `lg:size-5` 20 px |
+| Gap label to arrow | n/a | `gap-1.5` 6 px | 6 px |
 | CTA padding | `px-2.5 py-1` (10 / 4 px) | `px-4 py-1.5` (16 / 6 px) | `px-4 py-1.5` |
 | CTA border | `border-2 border-brand-green`, `rounded-lg` | same | same |
 | CTA box height | 32 px | 36 px | 40 px |
@@ -128,6 +137,46 @@ Why a new pattern:
 - It uses only existing tokens, and the hover state reuses the primary button's colours (`bg-brand-green text-brand-black`).
 
 DESIGN.md now records this as "Outline button (on dark)".
+
+## Rev 2.2: CTA arrow points down (2026-12-29)
+
+Owner request: the CTA scrolls *down* the page to `#contact`, so its arrow should point down, not right. A right arrow suggests "go to another page".
+
+**1. Icon, not a text glyph.** Replace the `→` text span with `ArrowDownIcon` from `@heroicons/react/20/solid` (already a dependency). Rejected: a `↓` character, and `ArrowLongDownIcon`.
+
+- **Rendering is the same everywhere.** A `↓` glyph depends on the font actually having it. Fontsource subsets are split by `unicode-range`, and the Arrows block (U+2190 to U+21FF) is not reliably covered by the `latin` subset the site loads. If Geist does not supply it, each browser falls back to a different system font (San Francisco, Segoe UI, Roboto), which gives a different weight, width and baseline. That happens permanently, not only during the font swap. An SVG draws the same shape on every platform.
+- **Vertical centring is exact.** A glyph sits on the text baseline, and where its arrowhead lands depends on that font's metrics. As a flex item in the `inline-flex items-center` link, the SVG box is centred on the label's line box, and the Heroicons arrow is drawn centred in its 20 x 20 viewBox.
+- **Matches the site's icon style.** The only icon library in use is Heroicons (`Bars3Icon` in `Navbar.tsx`). `Contact.tsx` uses hand-drawn inline SVG chevrons with `currentColor`. A Heroicon keeps to one icon family and adds no dependency.
+- **Why 20/solid (mini) and not 24/outline:** the navbar's 24/outline icon is a standalone 24 px control. Scaled down to 16 px, a 24/outline stroke thins to 1 px and looks faint next to `font-semibold` text. Heroicons' 20/solid set is drawn for inline use in buttons at 16 to 20 px, and its stroke weight is close to a semibold 14 to 16 px stem. It follows `currentColor`, like the text.
+- **Why `ArrowDownIcon` and not `ArrowLongDownIcon`:** at 16 px the long arrow is a thin vertical line with a tiny head, and it reads less clearly as an arrow. The short arrow has the same proportions as the old `→`.
+
+**2. Exact markup (mobile-first).**
+
+```tsx
+import { ArrowDownIcon } from "@heroicons/react/20/solid";
+
+<ArrowDownIcon
+  aria-hidden="true"
+  className="hidden! size-4 shrink-0 sm:block! lg:size-5"
+/>
+```
+
+Why `hidden!` and `sm:block!`: the unlayered `img, picture, svg { display: block }` reset in `src/index.css` beats Tailwind's `@layer utilities`, so plain `hidden` never hides the SVG (see DESIGN.md, "Icons"). Only the display toggles take `!`; sizing stays unmodified because the reset sets no width or height.
+
+| Breakpoint | Icon | Size | Line box of label | CTA box height |
+|---|---|---|---|---|
+| < 640 px (base) | not shown (`hidden!`) | n/a | 20 px | 32 px (unchanged) |
+| 640 to 1023 px (`sm`) | shown (`sm:block!`) | `size-4` 16 x 16 px | 20 px (`text-sm`) | 36 px (unchanged) |
+| >= 1024 px (`lg`) | shown | `lg:size-5` 20 x 20 px | 24 px (`text-base`) | 40 px (unchanged) |
+
+- The icon is always shorter than the label's line height, so it cannot make the CTA taller. Banner height (`h-12` / `sm:h-14`) and `--header-h` do not change.
+- `shrink-0` stops flexbox from squashing the icon. The link's existing `gap-1.5` (6 px) separates label and icon. No margin or `translate` nudges.
+- Width at 640 px: the CTA grows by about 2 px over the `→` glyph. The content width is 592 px, and the row needs about 400 px, so there is no wrap risk.
+- Colour comes from `currentColor`: `brand-green` by default, `brand-black` on hover, the same as the label. No colour classes on the icon.
+
+**3. Phones are unchanged.** Below 640 px the CTA stays "Book now" with no arrow. The 320 px budget (about 25 px spare, see "Mobile constraint") is too tight for a 16 px icon plus a 6 px gap.
+
+**4. Accessibility is unchanged.** The icon is `aria-hidden="true"` (Heroicons also adds this by default; keep it explicit to match `Navbar.tsx`). It has no `<title>`, and the link has no `aria-label`. The accessible name stays "Book now" on phones and "Book a Rescue" from `sm` up. Hover, focus and contrast states are as in "States" and "Contrast".
 
 ## Mobile constraint
 
@@ -243,8 +292,8 @@ On initial load or a restored scroll position, the state must be correct on the 
 
 | State | Treatment |
 |---|---|
-| Default | Green 2 px border, green label, on black |
-| Hover | `hover:bg-brand-green hover:text-brand-black`, 150 ms `transition-colors` |
+| Default | Green 2 px border, green label and down arrow (`sm` up), on black |
+| Hover | `hover:bg-brand-green hover:text-brand-black`, 150 ms `transition-colors`. The arrow turns black with the label (`currentColor`) |
 | Focus (keyboard) | `focus-visible:outline-2 outline-offset-2 outline-brand-fff`, a 2 px white ring with a 2 px black gap outside the green border. White rather than green so it stays distinct from the green border |
 | Active | Same as hover |
 | Visited | Same as default (in-page anchor) |
@@ -272,6 +321,7 @@ Disabled, loading, empty and error states do not apply. The banner is static con
 | CTA label `#8dc63f` on `#231f20` | 7.98:1 | 4.5:1 | Pass |
 | CTA border `#8dc63f` on `#231f20` | 7.98:1 | 3:1 (SC 1.4.11) | Pass |
 | CTA hover label `#231f20` on `#8dc63f` | 7.98:1 | 4.5:1 | Pass |
+| CTA arrow icon (Rev 2.2), default and hover | 7.98:1 | none (decorative, `aria-hidden`); 3:1 if treated as a graphic | Pass |
 | Focus ring `#ffffff` on `#231f20` | 16.30:1 | 3:1 (SC 1.4.11) | Pass |
 | Mobile menu (unchanged colours) | as DESIGN.md | | Pass |
 
@@ -304,3 +354,8 @@ Test at 320, 360, 390, 768, 1024 and 1280 px wide (portrait phones about 640 to 
 9. **Hover:** CTA fills green with black text.
 10. **Screen reader:** landmarks list shows banner, "Booking announcement" region, "Main navigation", main, and contentinfo. The CTA is announced as "Book now, link" on mobile and "Book a Rescue, link" on desktop. axe reports no landmark errors.
 11. **No horizontal scroll** at any tested width or at 400% zoom.
+12. **(Rev 2.2) Arrow points down** at 640, 1024 and 1280 px wide: the CTA reads "Book a Rescue" followed by a downward arrow. No `→` anywhere in the banner. The arrow is 16 x 16 px at 640 px and 20 x 20 px at 1024 and 1280 px (DevTools, measure the `svg`).
+13. **(Rev 2.2) Vertically centred:** at 640, 1024 and 1280 px, the arrow's box centre is level with the label's line-box centre (within 1 px in DevTools). Check in Chrome, Safari and Firefox.
+14. **(Rev 2.2) No wrap or height change at 640 px:** the banner stays on one line, the banner element is 56 px, `<header>` is 121 px, and the CTA is 36 px tall. At 1024 px the CTA is 40 px tall. Same results before and after Geist loads (throttle the network).
+15. **(Rev 2.2) Phones unchanged:** at 320, 360 and 390 px, the CTA reads "Book now", shows no arrow (the `svg` is `display: none`), is 32 px tall, and the header is 113 px.
+16. **(Rev 2.2) Arrow states and name:** on hover the arrow turns black with the label. The focus ring is unchanged. The screen reader still announces "Book a Rescue, link" from `sm` up, with nothing read for the arrow.
