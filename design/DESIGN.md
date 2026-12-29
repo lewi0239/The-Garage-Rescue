@@ -82,6 +82,7 @@ Rule from 2026-12-29 (spring banner Rev 2.2):
 - Section vertical rhythm: `py-16`. Footer: `py-12`.
 - Two-column sections: `grid grid-cols-1 lg:grid-cols-2 gap-12`.
 - Hero height: `min-h-[90vh]`, content vertically centred.
+- **Images in a flex column never stretch** (2026-12-29, footer logo spec). An `<img>` with `w-auto` in a `flex-col` is stretched to the full column width by the default `align-items: stretch`. Set `items-*` on the container (or `self-*` on the img) so the box matches the image ratio. Do not use `object-contain` to position a logo: it hides a stretched box.
 
 ## Layering and scroll
 
@@ -177,6 +178,13 @@ Updated 2026-12-29 (follow-ups spec item 5). Was `... outline-none focus:border-
 ### Status messages
 
 `rounded-lg px-6 py-3 text-sm` with `bg-green-50 text-green-800` (success, `role="status"`), `bg-red-50 text-red-700` (error, `role="alert"`), `bg-yellow-50 text-yellow-800` (rate limit, `role="alert"`).
+
+### Footer
+
+`<footer className="overflow-x-clip border-t border-gray-200 bg-white">`, container `mx-auto max-w-7xl px-6 py-12 lg:px-8`, grid `grid grid-cols-1 gap-10 sm:grid-cols-3`: brand, Socials, Contact Us. Then a centred `text-xs text-brand-grey` copyright row (`mt-10 border-t border-gray-100 pt-6`).
+
+- **Brand column** (2026-12-29, `design/specs/2026-12-29-footer-logo-centre.md`): the logo is centred with the tagline centred below it. `flex flex-col items-center gap-6`; logo `h-12 w-auto` (48 x 162.16 px, no `object-contain`); tagline `max-w-xs text-center text-sm text-gray-500`. Centred at every width, with no `sm:` overrides (owner decision, 2026-12-29: option A; option B, left-aligned from `sm`, rejected).
+- Socials and Contact Us columns: left-aligned, heading `text-xs font-semibold tracking-widest text-gray-900`, links `text-gray-500 hover:text-gray-900`.
 
 ### Announcement banner
 
