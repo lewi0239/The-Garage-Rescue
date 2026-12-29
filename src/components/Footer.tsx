@@ -38,7 +38,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit our Facebook page"
-                className="text-gray-500 transition-colors hover:text-gray-900"
+                className="rounded-lg text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <FaFacebook size={32} aria-hidden="true" />
               </a>
@@ -47,7 +47,7 @@ export default function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Visit our Instagram page"
-                className="text-gray-500 transition-colors hover:text-gray-900"
+                className="rounded-lg text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <FaInstagram size={32} aria-hidden="true" />
               </a>
@@ -66,7 +66,7 @@ export default function Footer() {
                 <a
                   href="tel:+16479149791"
                   aria-label="Brodie: (647) 914 9791"
-                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 rounded text-base text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <MdPhone size={20} className="shrink-0" aria-hidden="true" />
                   Brodie: (647) 914 9791
@@ -76,7 +76,7 @@ export default function Footer() {
                 <a
                   href="tel:+16138895987"
                   aria-label="Isaac: (613) 889 5987"
-                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 rounded text-base text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <MdPhone size={20} className="shrink-0" aria-hidden="true" />
                   Isaac: (613) 889 5987
@@ -86,7 +86,7 @@ export default function Footer() {
                 <a
                   href="mailto:sales@thegaragerescue.com"
                   aria-label="sales@thegaragerescue.com"
-                  className="flex items-center gap-2 text-base text-gray-500 transition-colors hover:text-gray-900"
+                  className="flex items-center gap-2 rounded text-base text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <MdEmail size={20} className="shrink-0" aria-hidden="true" />
                   sales@thegaragerescue.com

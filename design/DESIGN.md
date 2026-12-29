@@ -54,7 +54,7 @@ Rules that follow from this:
 | Section h2 | `text-3xl sm:text-4xl font-bold tracking-tight text-brand-black` |
 | Accent word in a heading | `<span class="text-brand-green-btn">` |
 | Lead paragraph | `text-lg leading-7 text-brand-grey` (hero uses `text-brand-black`). Was `leading-relaxed` (29.25 px, off-grid). Specified 2026-12-29, 8-point grid spec, Batches 3 and 5. |
-| Nav link | `text-sm leading-6 font-medium text-brand-grey hover:text-brand-black` |
+| Nav link | `text-sm leading-6 font-medium text-brand-grey hover:text-brand-black` (full class string, with the focus ring, under "Nav text link") |
 | Button label | `text-sm leading-6 font-semibold` (`leading-6` puts the control height on the grid; see "8-point grid") |
 | Pill / eyebrow | `text-sm leading-6 font-medium` |
 | Form label | `text-sm font-medium text-brand-black` |
@@ -134,7 +134,10 @@ A single-line control's padding box (content plus padding, border excluded) is 2
 Borders are not spacing. They sit outside the grid count: the grid measures the padding box, and borders are added on top, as in `--header-h` = 48 + 64 + 1 px hairline = 113 px.
 
 - Allowed widths: **1 px** hairline (cards, fields, dividers, navbar), **2 px** (outline button border, focus ring width, focus offset), **4 px** accent bars (Pricing card top, stuck card header bottom). No other widths.
-- Focus rings: 2 px at a 2 px offset, never thinner. Offset 0 only for the inline text action (see "Inline text action").
+- Focus rings: 2 px wide, never thinner. Offsets (2026-12-29, link focus rings spec, `design/specs/2026-12-29-link-focus-rings.md`):
+  - **2 px** (`outline-offset-2`): the default. Use it wherever 4 px outside the box is clear of neighbours and edges.
+  - **0** (`outline-offset-0`): only where a 2 px offset ring would touch a nearby border or edge and the element's content runs to its box edge. Used by the inline text action (Remove) and the navbar logo link (56 px logo in a 64 px row: offset 0 keeps 2 px of white to the banner and the hairline).
+  - **-2 px inset** (`-outline-offset-2`): only on text links with no fill that sit flush against neighbours: the desktop nav links and mobile menu links. The ring stays inside the link's own box, so it can never overlap a neighbour (at 640 px "Contact" is about 1.6 px from the CTA) or be clipped by a scroll container. Needs at least 6 px of padding between the ring and the text. Never use it on a filled control or on an image.
 
 ### Radii
 
@@ -241,6 +244,22 @@ Updated 2026-12-29 (follow-ups spec item 6). Was `... focus:outline-2 focus:outl
 
 Icon is Heroicons 24/outline `size-6`, so the target is 40 by 40 px. The ring is 16.30:1 on the `brand-fff` navbar and stays 8 px inside it. No `transition-*`. Radius `rounded-lg` (was `rounded-md`, 6 px, off-grid; Batch 2).
 
+### Nav text link
+
+Added 2026-12-29 (`design/specs/2026-12-29-link-focus-rings.md`). Plain text links with no fill, flush against each other.
+
+- Desktop: `rounded-lg px-4 py-2 text-sm leading-6 font-medium text-brand-grey outline-brand-black transition-[color] hover:text-brand-black focus-visible:outline-2 focus-visible:-outline-offset-2` (40 px tall).
+- Mobile menu: `block rounded-lg px-2 py-2 text-base font-medium text-brand-grey outline-brand-black transition-[color] hover:text-brand-black focus-visible:outline-2 focus-visible:-outline-offset-2` (40 px tall, full panel width).
+- **Inset ring (-2 px).** At 640 px "Contact" sits about 1.6 px from the green CTA (WebKit), so an outside ring at offset 2 or 0 would overlap the CTA. Inset keeps the ring inside the link, leaves 14 px (desktop) or 6 px (mobile) to the text horizontally and 6 px to the line box vertically, and cannot be clipped by the mobile panel's `overflow-y-auto`. 16.30:1 on `brand-fff` on both sides.
+- No scroll margin: they live in the pinned header.
+
+### Logo link
+
+Added 2026-12-29 (same spec). `flex shrink-0 items-center rounded-lg outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-0`
+
+- The 56 px logo sits 4 px from the banner and 4 px from the navbar hairline. A 2 px offset ring would touch both. Offset 0 keeps 2 px of white on each side. Inset is not allowed because the logo artwork reaches the image edges.
+- No transition. No scroll margin. Accepted edge case: with the header static (viewport height of 500 px or less), reverse Tab can hide the top 2 px of the ring at the viewport top.
+
 ### Inline text action (Remove)
 
 Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" button.
@@ -248,7 +267,7 @@ Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" b
 `-m-1 shrink-0 rounded p-1 text-xs font-medium text-red-700 outline-brand-black scroll-mb-1 hover:underline focus-visible:outline-2 focus-visible:outline-offset-0`
 
 - `p-1` with `-m-1` makes the target 24 px tall without changing the row layout.
-- **Offset 0, not 2**, because the row's `py-2` leaves no room: at offset 2 the ring would touch the row border. The padding gives the text a 4 px gap to the ring instead. This is the only control with offset 0. Use it only for small text actions inside a bordered row.
+- **Offset 0, not 2**, because the row's `py-2` leaves no room: at offset 2 the ring would touch the row border. The padding gives the text a 4 px gap to the ring instead. Offset 0 is used only here and on the logo link (see "Borders and outlines").
 - Ring 16.30:1 on white. No `transition-*`.
 
 ### Pill / eyebrow
@@ -297,6 +316,10 @@ Specified 2026-12-29 (8-point grid spec, Batch 1: owner request "footer font sli
 - **Grid:** 1 column below 640 px. From 640 to 1023 px the brand column spans both columns (`sm:col-span-2 lg:col-span-1`), with Socials and Contact Us side by side below it. 3 columns from 1024 px. Why: at 16 px the email row is about 225 px, and the 3-column cell at 640 px is 170.67 px, so the email would be clipped and the tagline would run to 4 lines. Owner to confirm (spec section 8 item 1). Before: `sm:grid-cols-3`.
 - **Brand column** (2026-12-29, `design/specs/2026-12-29-footer-logo-centre.md`): the logo is centred with the tagline centred below it. `flex flex-col items-center gap-6 sm:col-span-2 lg:col-span-1`; logo `h-12 w-auto` (48 x 162.16 px, no `object-contain`); tagline `max-w-xs text-center text-base text-balance text-gray-500` (was `text-sm`). Centred at every width (owner decision, 2026-12-29: option A; option B, left-aligned from `sm`, rejected). At most 3 lines at any width, 2 expected.
 - Socials and Contact Us columns: left-aligned, `flex flex-col gap-4`. Heading `text-sm font-semibold tracking-widest text-gray-900` (was `text-xs`). Contact list `flex flex-col gap-2` (was `gap-3`; the row pitch stays 32 px). Contact links `flex items-center gap-2 text-base text-gray-500 hover:text-gray-900` (was `text-sm`), with react-icons at `size={20}` and `shrink-0` (was 16), following the icon rule for `text-base`. Social icons 32 px with `gap-4`.
+- **Link focus rings** (2026-12-29, `design/specs/2026-12-29-link-focus-rings.md`):
+  - Social icon links: `rounded-lg text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2`. Each is a 32 x 32 px target (flex items, so blockified). The ring is a 40 x 40 px rounded square. It is not `rounded-full`, because the Instagram glyph's corners would hit a circle.
+  - Contact links: `flex items-center gap-2 rounded text-base text-gray-500 outline-brand-black scroll-mb-1 transition-[color] hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-offset-2`. The ring wraps the full-width row, which is the real target (Inconsistency 12).
+  - Every ring is at least 20 px inside the `overflow-x-clip` edge at every breakpoint. `scroll-mb-1` keeps the ring's bottom edge in view on forward Tab.
 
 ### Announcement banner
 
@@ -318,10 +341,10 @@ Added 2026-12-29, spec `design/specs/2026-12-29-social-image-pill-outline.md` it
 
 - Hero: `animate-fade-in` (0.2 s, ease-out, 16 px rise).
 - Sections: `.reveal` / `.revealed` (0.3 s, 32 px rise), triggered at 15% visibility.
-- Hover: `transition-opacity` on buttons, `transition-colors` on links.
+- Hover: `transition-opacity` on buttons, `transition-[color]` on text and icon links (2026-12-29, link focus rings spec; was `transition-colors`, which also animates `outline-color`). Do not use `transition-colors` on anything focusable.
 - **Never animate a focus outline** (2026-12-29). Tailwind v4's `transition-colors` includes `outline-color`, so any element with a custom focus outline must list its transition properties explicitly, for example `transition-[color,background-color,border-color]`. It must also set its outline colour at rest (for example `outline-brand-fff`), not only under `focus-visible:`. Then the ring appears in its final colour in the first frame.
 - **Focus indicators never animate** (2026-12-29, follow-ups spec item 5). This applies to the outline and to any focus border change. Form fields carry no `transition-*` class at all. A control that needs a hover transition lists only the hover properties and never `outline-*`. `transition-opacity` is allowed on a control with a ring (item 6), because it transitions `opacity` only.
-- **One focus ring across the site** (2026-12-29, items 5 and 6): 2 px solid on `:focus-visible`, 2 px offset (0 px only for the inline text action), colour set at rest. `outline-brand-black` on white and green surfaces, `outline-brand-fff` on `brand-black`.
+- **One focus ring across the site** (2026-12-29, items 5 and 6, extended to links by the link focus rings spec): 2 px solid on `:focus-visible`, colour set at rest. 2 px offset by default, 0 for the inline text action and the logo link, -2 (inset) for nav text links (see "Borders and outlines"). `outline-brand-black` on white and green surfaces, `outline-brand-fff` on `brand-black`. Once the link focus rings spec and grid Batches 3 to 5 (Hero, About, Pricing CTAs) ship, every focusable element sets this ring and none relies on the UA ring.
 - **In-page scrolling is smooth, through one global rule** (2026-12-29, follow-ups spec item 4): `@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }` in `src/index.css`. Every `href="#..."` link uses it with no per-link code, and the hash still updates natively. Landing comes from `scroll-padding-top: var(--header-h)`. Under `reduce`, every scroll is instant. Focus-induced scrolls are smooth too, which is accepted.
   - Do not add JS click handlers to anchor links to get smooth scrolling.
   - JS scrolls to a destination (for example a button that scrolls to a section) use `scrollIntoView` with `"smooth"`, or `"auto"` under reduce, as `Pricing.tsx` does.
@@ -341,11 +364,12 @@ These are recorded for the site owner and developer. Each is a separate decision
 2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border. **Status: fix specified and approved by the owner, 2026-12-29, option A** (`design/specs/2026-12-29-small-follow-ups.md` item 1): pill text becomes `brand-black`, and the Pricing `✓` glyph becomes a Heroicons `CheckIcon`. Mark this resolved after QA confirms 0 axe `color-contrast` violations on the build. (2026-12-29: the pill border is now `brand-black` as well, by owner decision; it was never part of this failure.)
 3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes). **Status: fix specified and approved by the owner, 2026-12-29, option A** (same spec, items 1e and 1f). Mark this resolved after QA confirms the build.
 4. **Footer uses default grey palette** (`bg-white`, `text-gray-500`, `text-gray-900`, `border-gray-100/200`) instead of brand tokens. `gray-500` (`#6b7280`) on white is 4.83:1 and passes, so this is consistency, not accessibility.
-5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators. **Status: fix specified for the contact-form fields, 2026-12-29** (`design/specs/2026-12-29-small-follow-ups.md` item 5): a 2 px `brand-black` focus-visible outline with a 2 px offset (16.30:1), plus a `brand-green-btn` focus border. **Status: fix specified for the navbar menu button, the contact submit button and the "Remove" photo buttons, approved by the owner 2026-12-29** (same spec, item 6): a 2 px `brand-black` focus-visible ring set at rest, 2 px offset on the menu and submit buttons and 0 px on Remove, 16.30:1 on white in every case. `focus:outline-brand-green` is removed from the menu button. Every control named in this item now has a fix specified. Mark it resolved after QA confirms the build. Other primary buttons and links still use the UA ring (see "Primary button / CTA"). They are not part of this item.
+5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators. **Status: fix specified for the contact-form fields, 2026-12-29** (`design/specs/2026-12-29-small-follow-ups.md` item 5): a 2 px `brand-black` focus-visible outline with a 2 px offset (16.30:1), plus a `brand-green-btn` focus border. **Status: fix specified for the navbar menu button, the contact submit button and the "Remove" photo buttons, approved by the owner 2026-12-29** (same spec, item 6): a 2 px `brand-black` focus-visible ring set at rest, 2 px offset on the menu and submit buttons and 0 px on Remove, 16.30:1 on white in every case. `focus:outline-brand-green` is removed from the menu button. Every control named in this item now has a fix specified. Mark it resolved after QA confirms the build. Other primary buttons and links still use the UA ring (see "Primary button / CTA"). They are not part of this item. **Update 2026-12-29:** the logo link, desktop and mobile nav links, and footer links now have a fix specified, approved by the owner (`design/specs/2026-12-29-link-focus-rings.md`).
 6. **Anchor targets have no scroll offset.** Sections have no `scroll-mt-16` and `html` has no `scroll-padding-top`, so section tops can land under the sticky navbar. Resolved by the `--header-h` / `scroll-padding-top` rule under "Layering and scroll" once spring banner Rev 2 is built.
 7. **Redundant `aria-label`s** on links and buttons that repeat the visible text ("Book a Rescue"). Harmless, but do not copy the pattern into new components.
 8. `brand-white` (`#f1f1f1`) is defined but unused.
 9. **Focus is lost when a focused button is disabled or removed** (found 2026-12-29, follow-ups spec item 6). Submit disables itself while sending, and Remove deletes its own button. Focus then falls back to `<body>`, and the next Tab starts from the top of the page. Also, primary buttons have no border, so in forced-colours mode their edge can disappear at rest. Each needs its own small spec. Not fixed.
 10. **Form fields use 14 px text, so iOS Safari zooms the page on focus** (found 2026-12-29, 8-point grid spec, section 8 item 3). 16 px field text would stop it, but it is a noticeable change to the form and needs its own spec. Not fixed.
 11. **Pricing pill used `py-2` while the other pills used `py-1.5`.** Resolved by the 8-point grid spec (all pills `py-1 leading-6`) once Batch 4 ships.
+12. **Footer contact rows are full width** (found 2026-12-29, link focus rings spec section 7). The `tel:` and `mailto:` links are `flex` (block-level), so tapping the empty space to the right of a phone number starts a call. `inline-flex` would make the target hug the text, but it changes the link rects, so it needs its own change and layout check. Not fixed.
 
