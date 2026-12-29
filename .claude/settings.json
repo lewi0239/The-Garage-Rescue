@@ -1,0 +1,6 @@
+{
+  "agent": "website-admin",
+  "permissions": {
+    "deny": ["Agent(general-purpose)"]
+  }
+}
