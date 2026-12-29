@@ -15,7 +15,7 @@ export default function SpringBanner() {
         </span>
         <a
           href="#contact"
-          className="inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5 lg:text-base"
+          className="inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green outline-brand-fff transition-[color,background-color,border-color] hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4 sm:py-1.5 lg:text-base"
         >
           <span className="sm:hidden">Book now</span>
           <span className="hidden sm:inline">Book a Rescue</span>

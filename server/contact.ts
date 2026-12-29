@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Created on first use, not at import, so the local server can start
+// without a key (the Resend constructor throws when it is missing).
+let resend: Resend | undefined;
 
 const RATE_LIMIT = 3;
 const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
@@ -82,6 +84,15 @@ export async function contactHandler(req: Request, res: Response) {
       .json({ error: `Exactly ${REQUIRED_PHOTOS} photos are required` });
   }
 
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error("RESEND_API_KEY is not set; cannot send email.");
+    return res
+      .status(500)
+      .json({ error: "Email service is not configured on this server" });
+  }
+  const client = (resend ??= new Resend(apiKey));
+
   const attachments = photos.map((p: { content: string }, i: number) => ({
     filename: `garage-photo-${i + 1}.jpg`,
     content: p.content,
@@ -90,7 +101,7 @@ export async function contactHandler(req: Request, res: Response) {
   try {
     // Sent separately (not via batch) because batch sends don't support attachments.
     // Internal notification to the team
-    const { error } = await resend.emails.send({
+    const { error } = await client.emails.send({
       from: "Garage Rescue <sales@thegaragerescue.com>",
       to: [process.env.CONTACT_EMAIL!],
       replyTo: email,
@@ -115,7 +126,7 @@ export async function contactHandler(req: Request, res: Response) {
     }
 
     // Confirmation email to the customer
-    const { error: confirmError } = await resend.emails.send({
+    const { error: confirmError } = await client.emails.send({
       from: "Garage Rescue <sales@thegaragerescue.com>",
       to: [email],
       subject: `We got your request, ${name}! 🚗`,

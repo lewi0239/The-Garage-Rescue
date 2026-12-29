@@ -13,8 +13,8 @@ Stack: Vite, React 19, Tailwind CSS v4 (CSS-first config through `@theme inline`
 | `--brand-fff` | `brand-fff` | `#ffffff` | Page surfaces: navbar, hero, cards |
 | `--brand-white` | `brand-white` | `#f1f1f1` | Defined, currently unused |
 | `--brand-black` | `brand-black` | `#231f20` | Headings, body text on white, text on green buttons, hairline borders at 10% |
-| `--brand-green` | `brand-green` | `#8dc63f` | Primary button fill, input focus border, focus outline |
-| `--brand-green-btn` | `brand-green-btn` | `#6a9e2f` | Green text on white (pills, heading accents, package names, checkmarks) |
+| `--brand-green` | `brand-green` | `#8dc63f` | Primary button fill, accents on dark (not on white) |
+| `--brand-green-btn` | `brand-green-btn` | `#6a9e2f` | Large green text on white (heading accents, package names, About stats), pill borders, checkmark icons, form-field focus border |
 | `--brand-grey` | `brand-grey` | `#59595b` | Secondary body text, nav links |
 | `--background` | `background` | `oklch(1 0 0)` (white) | `body` background |
 | `--foreground` | `foreground` | `oklch(0.145 0 0)` (near-black) | `body` text colour |
@@ -38,6 +38,7 @@ Tailwind default palette colours also in use: `gray-100`, `gray-200` (card and i
 Rules that follow from this:
 
 - Green text on white uses `brand-green-btn` and only at large sizes: 24 px bold or larger, or 18.66 px bold.
+- Small text (below those sizes) is never green on white. Pills and eyebrows use `brand-black` text with a `brand-green-btn` border (2026-12-29, `design/specs/2026-12-29-small-follow-ups.md`). Small green marks such as checkmarks are Heroicons SVGs in `brand-green-btn`, which passes the 3:1 non-text threshold. They are not text glyphs.
 - `brand-green` is a fill colour (buttons) and an accent on dark backgrounds. Never use it as text on white.
 - Text on `brand-green` is always `brand-black`.
 - On `brand-black`, use `brand-fff` for text and `brand-green` for accents and links. Do not use `brand-grey` on dark.
@@ -88,7 +89,7 @@ Current code (as of `6ecf028`):
 
 - Navbar: `sticky top-0 z-50`, height `h-16` (64 px) plus a 1 px bottom border `border-brand-black/10`, `bg-brand-fff`. In normal flow.
 - Pricing card headers: `sticky top-16 z-10`, IntersectionObserver `rootMargin: -64px`.
-- Anchor links (`#about`, `#pricing`, `#contact`) with smooth scrolling (turned off under `prefers-reduced-motion`).
+- Anchor links (`#about`, `#pricing`, `#contact`). Smooth scrolling came from `html:focus-within { scroll-behavior: smooth }`, so it only applied when something had focus. In practice it was smooth in Chromium and an instant jump in Safari and macOS Firefox. Replaced by the "In-page scrolling" rule under "Motion" (2026-12-29, follow-ups spec item 4).
 
 Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`; replaces "anything above the navbar must scroll away"):
 
@@ -98,9 +99,12 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 - **Anchor offset:** `html { scroll-padding-top: var(--header-h) }`. Do not add per-section `scroll-mt-*`.
 - **Anything else that sticks** (for example Pricing card headers) uses `top-[var(--header-h)]` and reads `--header-h` for IntersectionObserver margins.
 - **Overlays from the header** (the mobile menu) are `absolute inset-x-0 top-full` inside the header, so opening them does not change `--header-h` or shift content.
+  - **Focus after an in-menu link** (2026-12-29, follow-ups spec 4.1a): menu links are plain `<a href="#...">` that call the panel's `close()` on click. Focus then follows native anchor behaviour, the same as the desktop nav: it ends on `<body>`, and the next Tab goes to the first focusable element in the target section. Do not force focus back to the menu button or onto the target.
 - **Short viewports:** at a viewport height of 500 px or less, the header is static so it does not cover the screen at landscape or high zoom.
 - Stacking: header `z-50`, in-page sticky elements `z-10`.
 - **Scroll-driven states never change layout** (2026-12-28, banner spec Rev 2.1). A "stuck" or other scroll state may change only paint properties: colour, shadow, opacity, backdrop. Borders that appear on a state are always present at full width and are `border-transparent` until the state is on. A height change while scrolling moves everything below it and breaks anchor landing.
+- **Focused form fields are fully visible in both Tab directions** (2026-12-29, follow-ups spec item 3). When a form control gets focus, its label and the control sit at least `var(--header-h) + 8px` below the top of the viewport. `scroll-padding-top` alone does not do this, because browsers do not scroll a partly visible element on focus, which is the Shift+Tab case. Forms use a `focusin` correction that reads `--header-h`, only acts when the control is partly hidden under the header, and scrolls with `behavior: "instant"`. Because focus scrolls can be smooth, the check runs once on the next frame and again when the browser's scroll ends (`scrollend`, or a 600 ms timer where `scrollend` is not supported). Added 2026-12-29 with item 4.
+  - Updated 2026-12-29 after QA (item 3 "As built"). The bottom edge to keep in view is the control's border box plus its computed `scroll-margin-bottom` (the 4 px focus ring), so the correction also scrolls **down** when that is below the fold, capped so the label never goes above `headerH + 8`. **If both cannot fit, the top wins:** label at the cap, bottom cut off. A control fully under the header or fully below the fold is left to the browser's own scroll and corrected on `scrollend`. Deltas are whole pixels, rounded towards more visible (`floor` up, `ceil` down). A `wheel` or `touchstart` cancels a pending correction, so it never fights the user.
 - **"Stuck" means actually pinned.** An element is stuck only when its natural position has scrolled above its `top` line (`--header-h`), not when it is below the fold.
 
 ## Components
@@ -109,17 +113,43 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 
 `rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90`. Navbar variant uses `px-4 py-2`. Full-width card variant uses `block w-full py-2.5`. Disabled: `disabled:opacity-50`. Label: "Book a Rescue" (or "Book {Package}").
 
+Focus ring (2026-12-29, follow-ups spec item 6): add `outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`. The ring is 16.30:1 against the white page in the offset gap, and 7.98:1 next to the green fill. Never add `outline-none`. The contact form submit is the first to get it:
+
+`self-start rounded-lg bg-brand-green px-8 py-3 text-sm font-semibold text-brand-black outline-brand-black scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50`
+
+- `transition-opacity` stays. It never animates the outline colour. `hover:opacity-90` dims the whole element, ring included, to about `#393536` (12.1:1 on white) while hovered. That is accepted.
+- Buttons inside a form also get `scroll-mb-1`, like fields, so the ring's bottom edge stays in view on forward Tab.
+- The other primary buttons and links (Hero, About, Pricing, navbar CTA, mobile CTA) still use the UA ring. Give them the same three classes when they are next touched. That is not specified yet.
+
 ### Outline button (on dark)
 
 Added 2026-12-28 for the announcement banner. Use this for a CTA on `brand-black` that sits near a filled primary button, so the two do not compete.
 
-`inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green transition-colors hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-fff sm:px-4 sm:py-1.5 lg:text-base`. (2026-12-29: `lg:text-base` added here to match the built banner; it was missing from this entry.) Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
+`inline-flex items-center gap-1.5 rounded-lg border-2 border-brand-green px-2.5 py-1 text-sm font-semibold text-brand-green outline-brand-fff transition-[color,background-color,border-color] hover:bg-brand-green hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 sm:px-4 sm:py-1.5 lg:text-base`. (2026-12-29: `lg:text-base` added here to match the built banner; it was missing from this entry. Also 2026-12-29: the outline colour is now set at rest, and the transition lists its properties instead of using `transition-colors`, so the focus ring is white from the first frame rather than fading in from green. See "Motion" and `design/specs/2026-12-29-small-follow-ups.md` item 2.) Contrast: label and border 7.98:1, hover 7.98:1, focus ring 16.30:1. Do not use on white: `brand-green` on white fails at 2.04:1.
 
 Trailing icon (2026-12-29, banner spec Rev 2.2): a Heroicons 20/solid icon placed after the label, `aria-hidden="true"`, with `size-4 shrink-0 lg:size-5` (16 px, 20 px from `lg`), using the link's `gap-1.5` and `currentColor`. The icon's direction matches where the link goes: `ArrowDownIcon` for an in-page anchor further down the page (the banner's "Book a Rescue" to `#contact`). Do not use text arrow glyphs (`→`, `↓`). The banner hides the icon below 640 px (`hidden! sm:block!`, see "Icons") to fit the 320 px width.
 
+### Icon button (navbar menu)
+
+Updated 2026-12-29 (follow-ups spec item 6). Was `... focus:outline-2 focus:outline-brand-green`, 2.04:1 on white, shown on every tap.
+
+`group relative inline-flex items-center justify-center rounded-md p-2 text-brand-grey outline-brand-black hover:bg-brand-black/5 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`
+
+Icon is Heroicons 24/outline `size-6`, so the target is 40 by 40 px. The ring is 16.30:1 on the `brand-fff` navbar and stays 8 px inside it. No `transition-*`.
+
+### Inline text action (Remove)
+
+Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" button.
+
+`-m-1 shrink-0 rounded p-1 text-xs font-medium text-red-700 outline-brand-black scroll-mb-1 hover:underline focus-visible:outline-2 focus-visible:outline-offset-0`
+
+- `p-1` with `-m-1` makes the target 24 px tall without changing the row layout.
+- **Offset 0, not 2**, because the row's `py-2` leaves no room: at offset 2 the ring would touch the row border. The padding gives the text a 4 px gap to the ring instead. This is the only control with offset 0. Use it only for small text actions inside a bordered row.
+- Ring 16.30:1 on white. No `transition-*`.
+
 ### Pill / eyebrow
 
-`inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-green-btn`.
+`inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black`. The text is 16.30:1 on white. The border is decorative, at 3.21:1. (2026-12-29: text changed from `text-brand-green-btn` (3.21:1, fails for 14 px text). Approved by the owner 2026-12-29, option A. Follow-ups spec item 1. Until that spec is built, the code still uses the old class.)
 
 ### Card
 
@@ -127,7 +157,17 @@ Trailing icon (2026-12-29, banner spec Rev 2.2): a Heroicons 20/solid icon place
 
 ### Form field
 
-`rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green`.
+Updated 2026-12-29 (follow-ups spec item 5). Was `... outline-none focus:border-brand-green`, which gave a 2.04:1 focus cue.
+
+`rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2`
+
+- Select: prefix `w-full appearance-none` and add `pr-10` for the chevron. File input: append `disabled:opacity-50` and the existing `file:*` classes.
+- **Focus indicator:** a 2 px `brand-black` outline with a 2 px offset on `:focus-visible`, at 16.30:1 against the white page and the `brand-fff` field. This is the conforming indicator. It meets 1.4.11, and 2.4.13 (AAA). On any `:focus`, including mouse clicks on selects and file inputs where `:focus-visible` does not match, the border changes to `brand-green-btn` (3.21:1 on white) as a supporting "active" cue.
+- **Never use `outline-none` on a field.** In Tailwind v4 it sets `--tw-outline-style: none`, which also cancels `focus-visible:outline-2`, and it removes the ring in forced-colours mode.
+- `bg-brand-fff` is explicit, so the ratio does not depend on the UA field colour.
+- `scroll-mb-1` keeps the outline's bottom edge in view when the browser scrolls a field up from below on Tab.
+- No `transition-*` on fields (see "Motion").
+- Disabled: `disabled:opacity-50`, not focusable. Fields have no hover, error or loading style yet. If one is added, it must not reuse the focus colours.
 
 ### Status messages
 
@@ -142,6 +182,14 @@ Spec: `design/specs/spring-2027-banner.md` (Rev 2.2). A full-width `bg-brand-bla
 - Hero: `animate-fade-in` (0.2 s, ease-out, 16 px rise).
 - Sections: `.reveal` / `.revealed` (0.3 s, 32 px rise), triggered at 15% visibility.
 - Hover: `transition-opacity` on buttons, `transition-colors` on links.
+- **Never animate a focus outline** (2026-12-29). Tailwind v4's `transition-colors` includes `outline-color`, so any element with a custom focus outline must list its transition properties explicitly, for example `transition-[color,background-color,border-color]`. It must also set its outline colour at rest (for example `outline-brand-fff`), not only under `focus-visible:`. Then the ring appears in its final colour in the first frame.
+- **Focus indicators never animate** (2026-12-29, follow-ups spec item 5). This applies to the outline and to any focus border change. Form fields carry no `transition-*` class at all. A control that needs a hover transition lists only the hover properties and never `outline-*`. `transition-opacity` is allowed on a control with a ring (item 6), because it transitions `opacity` only.
+- **One focus ring across the site** (2026-12-29, items 5 and 6): 2 px solid on `:focus-visible`, 2 px offset (0 px only for the inline text action), colour set at rest. `outline-brand-black` on white and green surfaces, `outline-brand-fff` on `brand-black`.
+- **In-page scrolling is smooth, through one global rule** (2026-12-29, follow-ups spec item 4): `@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }` in `src/index.css`. Every `href="#..."` link uses it with no per-link code, and the hash still updates natively. Landing comes from `scroll-padding-top: var(--header-h)`. Under `reduce`, every scroll is instant. Focus-induced scrolls are smooth too, which is accepted.
+  - Do not add JS click handlers to anchor links to get smooth scrolling.
+  - JS scrolls to a destination (for example a button that scrolls to a section) use `scrollIntoView` with `"smooth"`, or `"auto"` under reduce, as `Pricing.tsx` does.
+  - JS scrolls that **correct** a position (for example the focus fix) use `behavior: "instant"`. It ignores CSS and aborts any smooth scroll in progress. Code that measures layout after a scroll the browser starts must re-check on `scrollend`, because that scroll may still be animating.
+- Interactive items inside a Headless UI `DisclosurePanel` that are links are plain `<a>` with `onClick={close}`, not `DisclosureButton as="a"`. An in-panel `DisclosureButton` blocks Enter and Space, so the link would not follow (2026-12-29, item 4.1a).
 - All motion is reduced to near zero under `prefers-reduced-motion: reduce`.
 
 ## Voice
@@ -153,10 +201,11 @@ Plain, friendly, local. Short sentences. Ottawa named often. Main action is "Boo
 These are recorded for the site owner and developer. Each is a separate decision.
 
 1. **Global margin reset beats Tailwind utilities.** `src/index.css` sets `p, h1–h6, ul, ... { margin: 0 0 1.5rem }` outside any `@layer`. In Tailwind v4, utilities live in `@layer utilities`, and unlayered CSS wins over layered CSS. So `mt-3`, `mt-4`, `m-0` and similar on those elements are overridden (for example the Pricing and Contact lead `<p className="mt-3">`). Fix: wrap the reset in `@layer base`. Until then, new components should avoid relying on margin utilities on those elements. The same applies to `display` on `img, picture, svg` (an unlayered `display: block` reset): responsive display toggles on those need the `!` modifier (see "Icons"). Moving the resets into `@layer base` would change heading and paragraph margins site-wide, so it is a separate decision.
-2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border.
-3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes).
+2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border. **Status: fix specified and approved by the owner, 2026-12-29, option A** (`design/specs/2026-12-29-small-follow-ups.md` item 1): pill text becomes `brand-black`, and the Pricing `✓` glyph becomes a Heroicons `CheckIcon`. Mark this resolved after QA confirms 0 axe `color-contrast` violations on the build.
+3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes). **Status: fix specified and approved by the owner, 2026-12-29, option A** (same spec, items 1e and 1f). Mark this resolved after QA confirms the build.
 4. **Footer uses default grey palette** (`bg-white`, `text-gray-500`, `text-gray-900`, `border-gray-100/200`) instead of brand tokens. `gray-500` (`#6b7280`) on white is 4.83:1 and passes, so this is consistency, not accessibility.
-5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators.
+5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators. **Status: fix specified for the contact-form fields, 2026-12-29** (`design/specs/2026-12-29-small-follow-ups.md` item 5): a 2 px `brand-black` focus-visible outline with a 2 px offset (16.30:1), plus a `brand-green-btn` focus border. **Status: fix specified for the navbar menu button, the contact submit button and the "Remove" photo buttons, approved by the owner 2026-12-29** (same spec, item 6): a 2 px `brand-black` focus-visible ring set at rest, 2 px offset on the menu and submit buttons and 0 px on Remove, 16.30:1 on white in every case. `focus:outline-brand-green` is removed from the menu button. Every control named in this item now has a fix specified. Mark it resolved after QA confirms the build. Other primary buttons and links still use the UA ring (see "Primary button / CTA"). They are not part of this item.
 6. **Anchor targets have no scroll offset.** Sections have no `scroll-mt-16` and `html` has no `scroll-padding-top`, so section tops can land under the sticky navbar. Resolved by the `--header-h` / `scroll-padding-top` rule under "Layering and scroll" once spring banner Rev 2 is built.
 7. **Redundant `aria-label`s** on links and buttons that repeat the visible text ("Book a Rescue"). Harmless, but do not copy the pattern into new components.
 8. `brand-white` (`#f1f1f1`) is defined but unused.
+9. **Focus is lost when a focused button is disabled or removed** (found 2026-12-29, follow-ups spec item 6). Submit disables itself while sending, and Remove deletes its own button. Focus then falls back to `<body>`, and the next Tab starts from the top of the page. Also, primary buttons have no border, so in forced-colours mode their edge can disappear at rest. Each needs its own small spec. Not fixed.

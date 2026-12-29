@@ -12,7 +12,7 @@ export default function About({ id }: { id?: string }) {
         >
           {/* Text */}
           <div className="flex flex-col gap-6">
-            <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-green-btn">
+            <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
               Professional cleaning & organization
             </span>
             <h2
@@ -21,7 +21,7 @@ export default function About({ id }: { id?: string }) {
             >
               We Rescue Garages.
               <br />
-              <span className="text-brand-green">You Get Your Space Back.</span>
+              <span className="text-brand-green-btn">You Get Your Space Back.</span>
             </h2>
             <p className="text-lg leading-relaxed text-brand-grey">
               Is your garage more of a storage nightmare than a functional
@@ -56,7 +56,7 @@ export default function About({ id }: { id?: string }) {
                 key={label}
                 className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-brand-fff shadow-md overflow-hidden p-6"
               >
-                <span className="text-3xl font-bold text-brand-green">
+                <span className="text-3xl font-bold text-brand-green-btn">
                   {stat}
                 </span>
                 <span className="text-sm font-medium text-brand-grey">

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { CheckIcon } from "@heroicons/react/20/solid";
 import { useScrollReveal } from "../hooks/useScrollReveal";
 import { trackPackageSelect, trackPricingView } from "../analytics";
 
@@ -63,6 +65,9 @@ function PricingCard({
 }: (typeof plans)[number] & { onSelectPackage?: (pkg: string) => void }) {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
+  // The first observer result is the initial state, not a scroll change, so
+  // it is applied without the fade (e.g. Firefox restoring scroll on reload).
+  const [animate, setAnimate] = useState(false);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -74,6 +79,8 @@ function PricingCard({
       window.matchMedia("(max-height: 500px)"),
     ];
     let observer: IntersectionObserver | undefined;
+    let initialised = false;
+    let frame = 0;
     const build = () => {
       observer?.disconnect();
       const headerH =
@@ -92,9 +99,19 @@ function PricingCard({
           // Stuck only when the sentinel is above the pinned line, never when
           // it is below the fold.
           const rootTop = entry.rootBounds?.top ?? pinLine;
-          setStuck(
-            !entry.isIntersecting && entry.boundingClientRect.top < rootTop,
-          );
+          const next =
+            !entry.isIntersecting && entry.boundingClientRect.top < rootTop;
+          if (initialised) {
+            setStuck(next);
+            return;
+          }
+          initialised = true;
+          // Commit before the next paint, and turn the transition on only
+          // after a frame has rendered the initial state.
+          flushSync(() => setStuck(next));
+          frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => setAnimate(true));
+          });
         },
         // The huge bottom margin makes "below the viewport" count as
         // intersecting, so a jump straight from below the fold to above the
@@ -111,6 +128,7 @@ function PricingCard({
     return () => {
       queries.forEach((mq) => mq.removeEventListener("change", build));
       observer?.disconnect();
+      cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -126,9 +144,9 @@ function PricingCard({
       {/* Sticky header */}
       <div
         style={stuck ? { borderBottomColor: color } : undefined}
-        className={`sticky top-[var(--header-h)] z-10 rounded-t-xl border-b-6 border-transparent bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 transition-[border-color,box-shadow] duration-200 ${
-          stuck ? "shadow-sm" : ""
-        }`}
+        className={`sticky top-[var(--header-h)] z-10 rounded-t-xl border-b-6 border-transparent bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 ${
+          animate ? "transition-[border-color,box-shadow] duration-200" : ""
+        } ${stuck ? "shadow-sm" : ""}`}
       >
         <span className="text-2xl font-bold text-brand-green-btn">{pkg}</span>
         <p className="text-sm font-medium text-brand-grey">{subtitle}</p>
@@ -171,9 +189,10 @@ function PricingCard({
             key={item}
             className="flex items-start px-5 gap-2 text-sm text-brand-grey"
           >
-            <span className="mt-0.5 text-brand-green-btn" aria-hidden="true">
-              ✓
-            </span>
+            <CheckIcon
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-brand-green-btn"
+            />
             {item}
           </li>
         ))}
@@ -234,7 +253,7 @@ export default function Pricing({
   return (
     <section ref={sectionRef} id={id} aria-labelledby="pricing-heading">
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
-        <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-2 mb-1.5 text-sm font-medium text-brand-green-btn">
+        <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-2 mb-1.5 text-sm font-medium text-brand-black">
           Transparent Pricing
         </span>
         <h2
