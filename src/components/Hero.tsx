@@ -9,7 +9,7 @@ export default function Hero({ id }: { id?: string }) {
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
           {/* Text */}
           <div className="flex flex-col gap-6">
-            <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
+            <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black">
               Ottawa's Garage Experts
             </span>
             <h1
@@ -18,15 +18,14 @@ export default function Hero({ id }: { id?: string }) {
             >
               Reclaim <span className="text-brand-green-btn">Your Space</span>
             </h1>
-            <p className="max-w-lg text-lg leading-relaxed text-brand-black">
+            <p className="max-w-lg text-lg leading-7 text-brand-black">
               Transform your cluttered garage into an organized, functional
               space. We design and install custom storage solutions tailored to
               your needs.
             </p>
             <a
               href="#contact"
-              aria-label="Book a Rescue"
-              className="self-start rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90"
+              className="self-start rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Book a Rescue
             </a>

@@ -12,7 +12,7 @@ export default function About({ id }: { id?: string }) {
         >
           {/* Text */}
           <div className="flex flex-col gap-6">
-            <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
+            <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black">
               Professional cleaning & organization
             </span>
             <h2
@@ -23,22 +23,21 @@ export default function About({ id }: { id?: string }) {
               <br />
               <span className="text-brand-green-btn">You Get Your Space Back.</span>
             </h2>
-            <p className="text-lg leading-relaxed text-brand-grey">
+            <p className="text-lg leading-7 text-brand-grey">
               Is your garage more of a storage nightmare than a functional
               space? We get it — and we're here to fix that. Garage Rescue is an
               Ottawa-based team that cleans out the clutter, hauls away the
               junk, and transforms your garage into a space you'll actually want
               to use.
             </p>
-            <p className="text-lg leading-relaxed text-brand-grey">
+            <p className="text-lg leading-7 text-brand-grey">
               No job is too big or too messy. Whether it's years of accumulated
               stuff or a quick refresh, we show up, we sort it out, and we leave
               you with a garage that works for you — not against you.
             </p>
             <a
               href="#contact"
-              aria-label="Book a garage rescue"
-              className="self-start rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90"
+              className="self-start rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               Book a Rescue
             </a>
