@@ -138,70 +138,71 @@ function PricingCard({
       style={{ borderTopColor: color }}
       className="flex flex-col gap-4 rounded-xl border border-gray-200 border-t-4 bg-brand-fff  shadow-xl"
     >
-      {/* Sentinel – sits at the natural position of the header */}
-      <div ref={sentinelRef} className="h-0" aria-hidden="true" />
+      <div className="flex flex-1 flex-col gap-4">
+        {/* Sentinel – sits at the natural position of the header */}
+        <div ref={sentinelRef} className="h-0" aria-hidden="true" />
 
-      {/* Sticky header */}
-      <div
-        style={stuck ? { borderBottomColor: color } : undefined}
-        className={`sticky top-[var(--header-h)] z-10 rounded-t-xl border-b-6 border-transparent bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 ${
-          animate ? "transition-[border-color,box-shadow] duration-200" : ""
-        } ${stuck ? "shadow-sm" : ""}`}
-      >
-        <span className="text-2xl font-bold text-brand-green-btn">{pkg}</span>
-        <p className="text-sm font-medium text-brand-grey">{subtitle}</p>
-      </div>
+        {/* Sticky header */}
+        <div
+          style={stuck ? { borderBottomColor: color } : undefined}
+          className={`sticky top-[var(--header-h)] z-10 rounded-t-xl border-b-4 border-transparent bg-brand-fff/80 backdrop-blur-md px-6 pt-6 pb-2 ${
+            animate ? "transition-[border-color,box-shadow] duration-200" : ""
+          } ${stuck ? "shadow-sm" : ""}`}
+        >
+          <span className="text-2xl font-bold text-brand-green-btn">{pkg}</span>
+          <p className="text-sm font-medium text-brand-grey">{subtitle}</p>
+        </div>
 
-      {/* Pricing table */}
-      <div className="mx-6 rounded-lg bg-brand-fff p-8 text-sm">
-        <p className="mb-2 font-semibold text-brand-black">
-          Pricing by garage size
-        </p>
-        <ul className="flex flex-col gap-1 text-brand-grey">
-          <li className="flex justify-between">
-            <span>1–1.5 car</span>
-            <span className="font-semibold text-brand-black">
-              {pricing.small}
-            </span>
-          </li>
-          <li className="flex justify-between">
-            <span>2 car</span>
-            <span className="font-semibold text-brand-black">
-              {pricing.medium}
-            </span>
-          </li>
-          <li className="flex justify-between">
-            <span>3+ car</span>
-            <span className="font-semibold text-brand-black">
-              {pricing.large}
-            </span>
-          </li>
+        {/* Pricing table */}
+        <div className="mx-6 rounded-lg bg-brand-fff p-8 text-sm">
+          <p className="mb-2 font-semibold text-brand-black">
+            Pricing by garage size
+          </p>
+          <ul className="flex flex-col gap-1 text-brand-grey">
+            <li className="flex justify-between">
+              <span>1–1.5 car</span>
+              <span className="font-semibold text-brand-black">
+                {pricing.small}
+              </span>
+            </li>
+            <li className="flex justify-between">
+              <span>2 car</span>
+              <span className="font-semibold text-brand-black">
+                {pricing.medium}
+              </span>
+            </li>
+            <li className="flex justify-between">
+              <span>3+ car</span>
+              <span className="font-semibold text-brand-black">
+                {pricing.large}
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        {/* Includes */}
+        <ul
+          className="mx-6 flex flex-col gap-2"
+          aria-label={`What's included in ${pkg}`}
+        >
+          {includes.map((item) => (
+            <li
+              key={item}
+              className="flex items-start gap-2 px-4 text-sm text-brand-grey"
+            >
+              <CheckIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-brand-green-btn"
+              />
+              {item}
+            </li>
+          ))}
         </ul>
       </div>
-
-      {/* Includes */}
-      <ul
-        className="mx-6 flex flex-col gap-2"
-        aria-label={`What's included in ${pkg}`}
-      >
-        {includes.map((item) => (
-          <li
-            key={item}
-            className="flex items-start px-5 gap-2 text-sm text-brand-grey"
-          >
-            <CheckIcon
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-brand-green-btn"
-            />
-            {item}
-          </li>
-        ))}
-      </ul>
 
       <div className="mt-auto px-6 pb-6">
         <button
           type="button"
-          aria-label={`Book the ${pkg} package`}
           onClick={() => {
             // Size is only known if the visitor already picked one in the form
             const size = (
@@ -218,7 +219,7 @@ function PricingCard({
                   : "smooth",
               });
           }}
-          className="block w-full rounded-lg bg-brand-green py-2.5 text-center text-sm font-semibold text-brand-black transition-opacity hover:opacity-90"
+          className="block w-full rounded-lg bg-brand-green py-3 text-center text-sm leading-6 font-semibold text-brand-black outline-brand-black scroll-mt-1 scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           Book {pkg}
         </button>
@@ -253,7 +254,7 @@ export default function Pricing({
   return (
     <section ref={sectionRef} id={id} aria-labelledby="pricing-heading">
       <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
-        <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-2 mb-1.5 text-sm font-medium text-brand-black">
+        <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black">
           Transparent Pricing
         </span>
         <h2
@@ -262,7 +263,7 @@ export default function Pricing({
         >
           Choose Your <span className="text-brand-green-btn">Package</span>
         </h2>
-        <p className="mt-3 max-w-2xl text-lg text-brand-grey">
+        <p className="mt-4 max-w-2xl text-lg text-brand-grey">
           Every job is different — pick the level that fits your garage.
         </p>
 

@@ -55,7 +55,7 @@ Rules that follow from this:
 | Accent word in a heading | `<span class="text-brand-green-btn">` |
 | Lead paragraph | `text-lg leading-7 text-brand-grey` (hero uses `text-brand-black`). Was `leading-relaxed` (29.25 px, off-grid). Specified 2026-12-29, 8-point grid spec, Batches 3 and 5. |
 | Nav link | `text-sm leading-6 font-medium text-brand-grey hover:text-brand-black` (full class string, with the focus ring, under "Nav text link") |
-| Button label | `text-sm leading-6 font-semibold` (`leading-6` puts the control height on the grid; see "8-point grid") |
+| Button label | `text-sm leading-6 font-semibold` (`leading-6` puts the control height on the grid; see "8-point grid"). On `<button>` elements this renders as the inherited 16 px / 24 px until Inconsistency 16 is fixed. |
 | Pill / eyebrow | `text-sm leading-6 font-medium` |
 | Form label | `text-sm font-medium text-brand-black` |
 | Hint | `text-xs text-brand-grey` |
@@ -101,7 +101,7 @@ Tailwind's spacing unit is 4 px (`p-1` = 4 px), so a class's step times 4 gives 
 - Gap between a form label and its field (`gap-1`). The site default is `gap-2`.
 - Row gap in a dense list of single short lines (the Pricing price table, `gap-1`).
 - Hit-area expansion that does not move layout: `p-1` with `-m-1` (the "Remove" action).
-- Focus-ring scroll allowance: `scroll-mb-1` (2 px ring + 2 px offset).
+- Focus-ring scroll allowance: `scroll-mb-1` (2 px ring + 2 px offset). Add `scroll-mt-1` as well on a control outside the pinned header that Shift+Tab can bring in from above the viewport. WebKit aligns the border box, not the ring, to `scroll-padding-top`, so without it the top 4 px of the ring sit under the header (2026-12-29, grid spec Batch 4 Rev 4.2, 4d). Use both together, so Chromium and Firefox, which centre the element, are unchanged.
 - `py-1` on a 32 px compact control (see "Control heights").
 
 ### Where 12 px (step 3) is allowed
@@ -114,7 +114,7 @@ A single-line control's padding box (content plus padding, border excluded) is 2
 
 | Height | Use | Classes |
 |---|---|---|
-| 24 | Inline text action ("Remove") | `p-1` + `text-xs` (16 px line) |
+| 24 | Inline text action ("Remove") | `p-1` + `text-xs` (16 px line). As built it is 28 px, because `text-xs` has no effect on a `<button>` (Inconsistency 16). |
 | 32 | Compact: pill, banner CTA, file-input button | `py-1 leading-6` |
 | 40 | Default: nav links, navbar CTA, form fields, icon button (`p-2` + `size-6`), mobile menu links (`py-2 text-base`) | `py-2 leading-6` |
 | 48 | Primary CTA | `py-3 leading-6` |
@@ -200,6 +200,7 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 - **Focused form fields are fully visible in both Tab directions** (2026-12-29, follow-ups spec item 3). When a form control gets focus, its label and the control sit at least `var(--header-h) + 8px` below the top of the viewport. `scroll-padding-top` alone does not do this, because browsers do not scroll a partly visible element on focus, which is the Shift+Tab case. Forms use a `focusin` correction that reads `--header-h`, only acts when the control is partly hidden under the header, and scrolls with `behavior: "instant"`. Because focus scrolls can be smooth, the check runs once on the next frame and again when the browser's scroll ends (`scrollend`, or a 600 ms timer where `scrollend` is not supported). Added 2026-12-29 with item 4.
   - Updated 2026-12-29 after QA (item 3 "As built"). The bottom edge to keep in view is the control's border box plus its computed `scroll-margin-bottom` (the 4 px focus ring), so the correction also scrolls **down** when that is below the fold, capped so the label never goes above `headerH + 8`. **If both cannot fit, the top wins:** label at the cap, bottom cut off. A control fully under the header or fully below the fold is left to the browser's own scroll and corrected on `scrollend`. Deltas are whole pixels, rounded towards more visible (`floor` up, `ceil` down). A `wheel` or `touchstart` cancels a pending correction, so it never fights the user.
 - **"Stuck" means actually pinned.** An element is stuck only when its natural position has scrolled above its `top` line (`--header-h`), not when it is below the fold.
+- **In-card sticky headers never cover the card's controls** (2026-12-29, 8-point grid Batch 4 Rev 4.1, WCAG 2.4.11). A sticky element can travel to the bottom of its containing block and paints over what is there. Put the sticky header and the content it should scroll over in their own wrapper, and keep buttons and links outside it, so the header is pushed away before it reaches them. Do not rely on `scroll-margin` for this: browsers do not scroll an element that is already visible on focus.
 
 ## Components
 
@@ -210,13 +211,14 @@ Rule from 2026-12-28 (spring banner Rev 2, `design/specs/spring-2027-banner.md`;
 `rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2`
 
 - In-flow (Hero, About): prefix `self-start`.
-- Full width (Pricing card): `block w-full ... py-3 text-center ...` with no `px-6`.
+- Full width (Pricing card): no `px-6`, plus `scroll-mt-1 scroll-mb-1` (Batch 4 Rev 4.2): `block w-full rounded-lg bg-brand-green py-3 text-center text-sm leading-6 font-semibold text-brand-black outline-brand-black scroll-mt-1 scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2`.
+- On a `<button>` (Pricing, submit), `text-sm`, `leading-6` and `font-semibold` currently have no effect. The label renders at the inherited 16 px / 24 px (Inconsistency 16). The height is still 48.
 - Mobile menu: `mt-2 block ... px-4 py-3 text-center ...`, with no `transition-opacity`/`hover`.
 - Navbar (compact header CTA, 40 px): `px-4 py-2` in place of `px-6 py-3`.
 - Submit: `px-8`, plus `scroll-mb-1 disabled:opacity-50`.
-- Label: "Book a Rescue" (or "Book {Package}"). The visible text is the accessible name: no `aria-label` (Inconsistency 7, WCAG 2.5.3). Hero and About drop theirs in Batch 3.
+- Label: "Book a Rescue" (or "Book {Package}"). The visible text is the accessible name: no `aria-label` (Inconsistency 7, WCAG 2.5.3). Hero and About drop theirs in Batch 3, the Pricing buttons in Batch 4.
 
-Before this, the code had: `px-6 py-3` with a 20 px line height (44 px), navbar `px-4 py-2` (36 px), card `py-2.5` (40 px, below the 44 px primary minimum), and no ring except on submit. Until a batch ships, the code still has those values.
+Before this, the code had: `px-6 py-3` with a 20 px line height (44 px), navbar `px-4 py-2` (36 px), card `py-2.5` (44 px, because the inherited 24 px line applies, not `text-sm`'s 20; corrected 2026-12-29, Batch 4 Rev 4.2), and no ring except on submit. Until a batch ships, the code still has those values.
 
 Focus ring (2026-12-29, follow-ups spec item 6): add `outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-2`. The ring is 16.30:1 against the white page in the offset gap, and 7.98:1 next to the green fill. Never add `outline-none`. The contact form submit is the first to get it:
 
@@ -269,6 +271,7 @@ Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" b
 - `p-1` with `-m-1` makes the target 24 px tall without changing the row layout.
 - **Offset 0, not 2**, because the row's `py-2` leaves no room: at offset 2 the ring would touch the row border. The padding gives the text a 4 px gap to the ring instead. Offset 0 is used only here and on the logo link (see "Borders and outlines").
 - Ring 16.30:1 on white. No `transition-*`.
+- As built, `text-xs` and `font-medium` have no effect. The button inherits the row's 14 px and 20 px line, so the target is 28 px tall (Inconsistency 16). Grid Batch 5 Rev 5.1 re-checks this.
 
 ### Pill / eyebrow
 
@@ -284,6 +287,8 @@ History:
 ### Card
 
 `rounded-xl border border-gray-200 bg-brand-fff shadow-md p-6`. Pricing cards use `shadow-xl` and a 4 px top border in the package colour. Pricing card sticky header: always `border-b-4 border-transparent`; when stuck, `shadow-sm` plus inline `borderBottomColor` set to the package colour (see banner spec Rev 2.1). The width was `border-b-6` until the 8-point grid spec, Batch 4 (2026-12-29). It now matches the 4 px top accent. Includes list items use `px-4` (was `px-5`, Batch 4).
+
+Pricing card structure (2026-12-29, Batch 4 Rev 4.1): the `<article>` has two children. First, a content wrapper `flex flex-1 flex-col gap-4` holding the sentinel, sticky header, price table and includes list. Second, the button wrapper `mt-auto px-6 pb-6` with the full-width primary button. The wrapper is the sticky header's containing block, so the pinned header is pushed away 16 px before the button and never covers it or its focus ring. Layout at rest is the same as without the wrapper. No ancestor of the button clips (`overflow` is never set on the card), and the button is 24 px inside the card on three sides, so its 4 px ring box is never clipped by the 12 px corners.
 
 ### Form field
 
@@ -371,14 +376,16 @@ These are recorded for the site owner and developer. Each is a separate decision
 7. **Redundant `aria-label`s** on links and buttons that repeat the visible text ("Book a Rescue"). Harmless, but do not copy the pattern into new components.
    - **Update 2026-12-29 (8-point grid spec, Batch 3 Rev 3.1):** some of these labels are not redundant but **wrong**, because the visible text is not in the accessible name (WCAG 2.5.3 Label in Name, axe `label-content-name-mismatch`). Rule from now on: a control with visible text has no `aria-label`, so the visible text is its name. If extra context is truly needed, the `aria-label` must start with the exact visible text.
    - About CTA: `aria-label="Book a garage rescue"` on visible "Book a Rescue". Fails. **Fix specified, Batch 3:** remove it. The Hero CTA's identical `aria-label="Book a Rescue"` is removed in the same batch.
-   - Pricing "Book {Package}" buttons: `aria-label="Book the {Package} package"`. Fails ("the" breaks the substring). **Same treatment in Batch 4** (to be specified with Batch 4).
+   - Pricing "Book {Package}" buttons: `aria-label="Book the {Package} package"` on visible "Book Bronze" / "Book Silver" / "Book Gold". Fails ("the" breaks the substring). **Fix specified, Batch 4 Rev 4.1 (4b):** remove it. The visible text already names the package, so the three buttons stay distinguishable with no `aria-label` or `aria-describedby`.
    - Contact submit: `aria-label="Book a Rescue"` while the visible text is "Sending..." during loading, so it fails in the loading state. Handle in Batch 5 (to be specified with Batch 5).
    - Still redundant but passing (visible text equals the label): navbar CTA, footer contact links. Remove when next touched.
 8. `brand-white` (`#f1f1f1`) is defined but unused.
 9. **Focus is lost when a focused button is disabled or removed** (found 2026-12-29, follow-ups spec item 6). Submit disables itself while sending, and Remove deletes its own button. Focus then falls back to `<body>`, and the next Tab starts from the top of the page. Also, primary buttons have no border, so in forced-colours mode their edge can disappear at rest. Each needs its own small spec. Not fixed.
-10. **Form fields use 14 px text, so iOS Safari zooms the page on focus** (found 2026-12-29, 8-point grid spec, section 8 item 3). 16 px field text would stop it, but it is a noticeable change to the form and needs its own spec. Not fixed.
+10. **Form fields use 14 px text, so iOS Safari zooms the page on focus** (found 2026-12-29, 8-point grid spec, section 8 item 3). 16 px field text would stop it, but it is a noticeable change to the form and needs its own spec. Not fixed. **Update 2026-12-29 (Batch 4 Rev 4.2): probably wrong.** Per code, the fields render at 16 px because `text-sm` loses to the `font: inherit` reset (item 16), so iOS should not zoom. QA to confirm on a phone. If confirmed, close this item, and keep 16 px fields when item 16 is fixed.
 11. **Pricing pill used `py-2` while the other pills used `py-1.5`.** Resolved by the 8-point grid spec (all pills `py-1 leading-6`) once Batch 4 ships.
 12. **Footer contact rows are full width** (found 2026-12-29, link focus rings spec section 7). The `tel:` and `mailto:` links are `flex` (block-level), so tapping the empty space to the right of a phone number starts a call. `inline-flex` would make the target hug the text, but it changes the link rects, so it needs its own change and layout check. **Status: fix specified and approved by the owner, 2026-12-29** (`design/specs/2026-12-29-footer-contact-hug.md`): `w-fit` on each contact link, keeping `flex`. Left edges, y-positions and row heights are unchanged. Mark this resolved after QA confirms the build.
-13. **`aria-label` on a role-less `<div>`** (found 2026-12-29, Batch 3 Rev 3.1): About's stat grid `<div aria-label="Key stats">` and Footer's `<div aria-label="Social media links">`. ARIA 1.2 prohibits naming a generic element, so assistive tech may ignore the name. Options: add `role="group"` (keeps the name) or remove the label. Not a visual change; not fixed. Needs its own small change.
+13. **`aria-label` on a role-less `<div>`** (found 2026-12-29, Batch 3 Rev 3.1): About's stat grid `<div aria-label="Key stats">` and Footer's `<div aria-label="Social media links">`. ARIA 1.2 prohibits naming a generic element, so assistive tech may ignore the name. Options: add `role="group"` (keeps the name) or remove the label. Not a visual change; not fixed. Needs its own small change. axe 4.14.1 lists both as `aria-prohibited-attr` under **incomplete**, not violations (confirmed by QA, Batch 4 round 1).
 14. **About pill wraps at 320 px** (found 2026-12-29, Batch 3 QA round 1; pre-existing). "Professional cleaning & organization" needs 272.36 px (238.36 text + 32 padding + 2 border) and its column is 272 px, so at viewports narrower than 320.36 px (column = viewport - 48), which means 320, it breaks into 2 lines: 58 px tall (padding box 56, on the grid), full column width, text left-aligned. It was 54 px in the base build. Accepted (Batch 3 Rev 3.2). No class fix is made, because each one would make this pill differ from the other three or break reflow (see "Pill / eyebrow"). The only clean fix is shorter copy, which is the owner's call. For example, "Garage cleaning & organization" (30 characters instead of 36) saves about 40 px. Not fixed.
+15. **Pricing Book buttons leave focus behind** (found 2026-12-29, Batch 4 Rev 4.1; pre-existing). "Book {Package}" pre-fills the form's Package select and scrolls to `#contact`, but focus stays on the button, so the next Tab goes to the next card's button and scrolls the page back up to Pricing. A keyboard user has to Tab through the rest of Pricing to reach the form. Options: move focus to the Package select (or the first field) after the scroll, or turn the buttons into `href="#contact"` links. Either changes behaviour, so it needs its own spec. Also accepted here: if the visitor scrolls by hand so a Book button is partly under the site header and then Shift+Tabs to it, the browser does not scroll it into full view (the contact form corrects the same case with a `focusin` script; the Pricing buttons do not). Not fixed.
+16. **Type utilities do nothing on form controls and buttons** (found 2026-12-29, grid spec Batch 4 QA round 1; pre-existing). `src/index.css` lines 82 to 88 set `input, button, textarea, select { font: inherit }` outside any `@layer`, so it beats `text-*`, `leading-*` and `font-*` utilities on those elements, the same mechanism as item 1. Measured: the Pricing "Book {Package}" buttons render at 16 px / 24 px, while the Hero, About and navbar CTAs (`<a>` elements) render at 14 px as written. Per code, the same applies to the submit button, all form fields (16 px / 24 px, textarea included), and "Remove" (it inherits the row's 14 px / 20 px, so it is 28 px, not 24). The `font` shorthand also resets weight, so `font-semibold` and `font-medium` on those elements are probably dead too, and the button labels render at weight 400 (QA to confirm `fontWeight`). Heights on the grid still come out right, because the inherited line is 24 px. **Recommended fix (owner decision, grid spec section 8 item 6):** move only this rule into `@layer base`, and in the same change add `text-base` to the form fields so they stay at 16 px (no iOS zoom). Book and submit labels then render at 14 px semibold, matching the other CTAs. That is a visible change, so it is not part of Batch 4. Do it before grid Batch 5, whose values depend on it.
 
