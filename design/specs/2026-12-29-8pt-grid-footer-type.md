@@ -124,10 +124,12 @@ Exempt: `min-h-[90vh]`, `drop-shadow-[8px_10px_6px_…]` (paint), and the image'
 |---|---|---|---|---|---|---|
 | A1 | 15 | pill `py-1.5` | 6 | `py-1 leading-6` | 4 | none |
 | A2 | 15 | pill `mb-1.5` | 6 | `mb-2` | 8 | minor (+2 px) |
-| A3 | 26, 33 | `leading-relaxed` on `text-lg` (x2) | 29.25 | `leading-7` | 28 | minor (about -5 px per paragraph) |
+| A3 | 26, 33 | `leading-relaxed` on `text-lg` (x2) | 29.25 | `leading-7` | 28 | minor (-1.25 px per line: up to about -11 px per paragraph at 320, measured in Batch 3 QA) |
 | A4 | 41 | CTA `py-3` (44) | 44 | `py-3 leading-6` | 48 | minor (+4 px) |
 
 Stat cards (`gap-6`, `gap-2`, `p-6`, `rounded-xl`) are on the grid.
+
+Added in Rev 3.1 (not grid items, built in Batch 3): Hero CTA `aria-label="Book a Rescue"` removed (redundant), About CTA `aria-label="Book a garage rescue"` removed (fails 2.5.3). See Batch 3, 3b.
 
 ### `src/components/Pricing.tsx`
 
@@ -225,6 +227,7 @@ Chromium, Firefox and WebKit at 320, 390, 640, 1024 and 1280 px wide (portrait h
 5. **Anchors:** "Book a Rescue" in the banner, and the navbar links, land each section top at the header's bottom edge (113 / 121 px).
 6. **Grid check:** for each changed element, computed `padding-*`, `gap`/`row-gap`/`column-gap`, `margin-*` and fixed `height`, measured without borders, are multiples of 8, or of 4 in the allowed cases listed for that batch. `margin-bottom: 24px` on `p`, `h*` and `ul` comes from the reset and is expected.
 7. **Focus rings:** Tab through the batch's controls. Each shows a 2 px ring at a 2 px offset (0 for "Remove") in the documented colour, with nothing clipped.
+8. **Reveal before measuring or running axe** (added 2026-12-29, Batch 3 QA round 1; applies to Batches 3, 4 and 5). `.reveal` sections start at `opacity: 0` and are revealed by an IntersectionObserver at 15% visibility. A single instant scroll to the bottom skips past them, so the observer never fires for the sections in between, and axe then skips or misreports their content. Method: load the page at the test width, start at `scrollY = 0`, and scroll down in steps of half the viewport height (`window.scrollBy({ top: innerHeight / 2, behavior: "instant" })`), waiting at least 100 ms after each step, until `scrollY + innerHeight >= document.documentElement.scrollHeight`. Then wait 400 ms (the 0.3 s reveal transition plus margin) and confirm that every `.reveal` element reports `getComputedStyle(el).opacity === "1"`. If any does not, repeat the steps and do not run checks until all of them do. Only then run axe and take measurements. Record the `.reveal` count and that all were at opacity 1. Under `prefers-reduced-motion: reduce` the same steps apply (the observer still has to fire).
 
 ### Batch 1: footer (`src/components/Footer.tsx`)
 
@@ -281,19 +284,77 @@ Batch 2 acceptance:
 
 ### Batch 3: hero and About (`Hero.tsx`, `About.tsx`)
 
-| File:line | Change to |
-|---|---|
-| Hero 12, About 15 | `inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black` |
-| Hero 21 | `max-w-lg text-lg leading-7 text-brand-black` |
-| About 26, 33 | `text-lg leading-7 text-brand-grey` |
-| Hero 29, About 41 | `self-start rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2` |
+**Rev 3.1 (2026-12-29, branch `design/8pt-batch-3-hero-about`, base `9c2af6b`).** Re-checked from code only (no screenshot, not rendered) against `Hero.tsx` and `About.tsx` at `9c2af6b`, after the link focus rings spec, the footer contact hug spec, and Batches 1 and 2 merged. None of those touched these two files, so the grid strings below are unchanged from the original Batch 3 and match today's code line for line. One accessibility fix is added (3b). Line numbers are at `9c2af6b`. Removing the aria-label lines in 3b moves the CTA `className` lines up by one, so build by element, not by line number.
 
-Batch 3 acceptance:
+**Rev 3.2 (2026-12-29, after QA round 1).** Docs and acceptance only; **no code change**, and the developer's Batch 3 code stands as built. (1) The About pill wraps at 320 px. Accepted, acceptance 1 updated, reasoning in 3c. (2) The acceptance 8 movement estimate is corrected to QA's measurements. (3) Common check 8 is added (reveal in half-viewport steps before axe), and acceptance 6 uses it. (4) DESIGN.md Inconsistency 13 moved after 12, so Markdown numbering matches the cross-references, and the new Inconsistency 14 records the pill wrap.
 
-1. Pills 34 px tall (32 plus border), `line-height: 24px`, `margin-bottom: 8px`. Pill bottom to heading top 32 px (24 gap + 8).
-2. Lead paragraphs `line-height: 28px`.
-3. CTAs 48 px tall, with a black 2 px ring at a 2 px offset on Tab.
-4. Hero content still vertically centred within `min-h-[90vh]`, and the illustration unchanged. About's stat grid unchanged.
+#### 3a. Class strings
+
+| File:line (element) | Today | Change to |
+|---|---|---|
+| Hero 12 (pill `<span>`), About 15 (pill `<span>`) | `inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black` | `inline-block w-fit rounded-full border border-brand-black px-4 py-1 mb-2 text-sm leading-6 font-medium text-brand-black` |
+| Hero 21 (lead `<p>`) | `max-w-lg text-lg leading-relaxed text-brand-black` | `max-w-lg text-lg leading-7 text-brand-black` |
+| About 26, 33 (two body `<p>`) | `text-lg leading-relaxed text-brand-grey` | `text-lg leading-7 text-brand-grey` |
+| Hero 29, About 41 (CTA `<a href="#contact">`) | `self-start rounded-lg bg-brand-green px-6 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90` | `self-start rounded-lg bg-brand-green px-6 py-3 text-sm leading-6 font-semibold text-brand-black outline-brand-black transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2` |
+
+Guardrails, checked:
+
+- **Focus ring:** 2 px, `outline-brand-black` set at rest, `focus-visible:outline-2 focus-visible:outline-offset-2`. No `outline-none` or `outline-hidden`. 16.30:1 on the white page in the offset gap, 7.98:1 next to the green fill.
+- **Transition:** the CTAs keep `transition-opacity`. Their hover changes only opacity, never colour, so there are no colour properties to list. `transition-opacity` compiles to `transition-property: opacity`, which never includes `outline-color` (DESIGN.md "Motion" allows it on ringed controls). `transition-colors` is not used. If a colour hover is ever added to these CTAs, it must be `transition-[color,background-color,border-color]`, never `transition-colors`.
+- **48 px CTAs:** `py-3 leading-6` gives 12 + 24 + 12. No border.
+- **No brand change:** no colour, font, logo or illustration change. `drop-shadow-[8px_10px_6px_…]` stays (HOLD 4).
+- **No large layout shift:** each change is 4 px or less per element box (H1 to H4, A1 to A4 in section 3), except the lead paragraphs, which lose 1.25 px per line (up to about 11 px per About paragraph at 320). Cumulative movement is in acceptance 8. Removing an aria-label (3b) changes nothing visible.
+- **Ring room:** neither CTA sits inside an `overflow` clip (Hero section and About's `.reveal` grid have none; the stat cards' `overflow-hidden` is on the cards, not the CTA column), and each CTA has at least the `gap-6` (24 px) above it and the section's `py-16` (64 px) below, so the 4 px ring is never clipped and never touches a neighbour.
+
+#### 3b. Accessible name fix (WCAG 2.5.3 Label in Name)
+
+What the code says, checked against QA's axe report (`label-content-name-mismatch` on `a[aria-label="Book a garage rescue"]`):
+
+| Element | Visible text | `aria-label` today | Visible text in the name? |
+|---|---|---|---|
+| Hero CTA, `Hero.tsx` line 28 | "Book a Rescue" | "Book a Rescue" | Yes, identical. Redundant (Inconsistency 7), not a failure. |
+| About CTA, `About.tsx` line 40 | "Book a Rescue" | "Book a garage rescue" | **No.** "Book a Rescue" is not a substring of "Book a garage rescue". **Real failure.** |
+
+So the failure is real and not a scroll-timing artefact, but it is on the **About** CTA, not the hero. The selector QA reported is About's label. The hero has only "Book a Rescue". A likely reason for the mix-up is that both links go to `#contact` and About sits directly under the hero. A possible reason a later run did not show it: About's CTA is inside `.reveal` (`opacity: 0` until scrolled into view), and axe can skip text it treats as not visible. Also note that `label-content-name-mismatch` is an **experimental** axe rule and is off by default, so a run that does not enable it reports nothing either way.
+
+Fix: **remove the `aria-label` attribute from both CTAs.** The visible text "Book a Rescue" becomes the accessible name. That is the option that cannot drift again, and it follows Inconsistency 7 (no redundant labels). Prefixing it ("Book a Rescue, garage cleanout") was rejected: it adds nothing a speech-input or screen-reader user needs, because the link's destination, the contact section heading "Book Your Rescue", already gives the context.
+
+- `Hero.tsx`: delete line 28, `aria-label="Book a Rescue"`.
+- `About.tsx`: delete line 40, `aria-label="Book a garage rescue"`.
+- Visible text stays exactly "Book a Rescue" on both, matching the navbar, mobile menu and banner CTAs. Two links with the same name and the same destination are correct (2.4.4).
+
+Other `aria-label`s in these two files, checked:
+
+- `About.tsx` line 48, `aria-label="Key stats"` on the stat grid `<div>`: not a control and has no visible label, so 2.5.3 does not apply. It is a name on a `<div>` with no role, which ARIA 1.2 prohibits, so screen readers may ignore it. **Out of scope for this batch** (it is not a grid or visual change). Recorded as DESIGN.md Inconsistency 13.
+- Both `<section>`s use `aria-labelledby` pointing at their visible heading. Correct, no change.
+- The hero `<img>` uses `alt`, not `aria-label`. No change.
+
+Pricing: the "Book {Package}" buttons have `aria-label="Book the {Package} package"`, so their visible text is not in their name either (the word "the" breaks the substring). Same treatment in **Batch 4**, not specified here (DESIGN.md Inconsistency 7).
+
+#### 3c. About pill at 320 px (Rev 3.2): accept the wrap
+
+QA measured "Professional cleaning & organization" at 272.36 px (238.36 text + 32 padding + 2 border) in a 272 px column (320 - 2 x 24). It wraps at 320 only and has done so since before this batch (54 px in the base build, 58 px now because the line box went from 20 to 24). Options checked:
+
+| Option | Result | Verdict |
+|---|---|---|
+| `max-w-full` | No effect. `w-fit` is already `min(max-content, column width)`, so the box is already 272 px and the text still needs 238.36 of 238. | Rejected (no-op) |
+| `text-balance` | Moves the break to "Professional cleaning" / "& organization". Still 2 lines and 58 px. The `w-fit` box stays 272 wide, because balancing does not shrink a fit-content box, so the empty space on the right grows. | Rejected (no gain, worse fill) |
+| `whitespace-nowrap` | 1 line, about 0.36 px into the section's 24 px gutter. But it cannot reflow: with text-spacing overrides (WCAG 1.4.12) or 200% text zoom it overflows the column and can cause horizontal scroll (1.4.10). It also differs from the other three pills. | Rejected |
+| `px-3` or `text-xs` at base, or tighter tracking | Fits, but makes this one pill differ from the rest. `px-3` (12 px) is allowed only inside controls, `text-xs` changes the type role, and tracking is a brand change. | Rejected |
+| Accept the wrap | 2 lines of 24 px, a 56 px padding box (on the grid), the same classes as every pill, readable, no overflow. | **Chosen** |
+
+The real fix is shorter copy, which is the owner's call (section 8 item 5). No copy change is made in this batch.
+
+#### Batch 3 acceptance (plus the common checks)
+
+1. **Pills:** `line-height: 24px`, `padding-block: 4px`, `margin-bottom: 8px`. Pill bottom to heading top 32 px (24 gap + 8). Height: 34 px (32 plus border, 1 line) at every width, **except the About pill at 320 px**, which wraps to 2 lines and is 58 px (56 padding box plus border, on the grid). That wrap is pre-existing (54 px in the base build) and accepted (Rev 3.2, DESIGN.md Inconsistency 14). The text needs 272.36 px and the column is 272. At 320 confirm: exactly 2 lines, 58 px, the box no wider than the 272 px column, no horizontal scroll. At 390 and up the About pill is 1 line, 34 px. The Hero pill is 1 line, 34 px, at every width.
+2. **Lead paragraphs:** `line-height: 28px` (Hero lead and both About paragraphs).
+3. **CTAs:** both 48 px tall, `line-height: 24px`, `padding-block: 12px`. Visible text "Book a Rescue" on one line at 320 px.
+4. **Focus rings:** Tab to each CTA in Chromium, Firefox and WebKit at 320, 390, 1024 and 1280. `getComputedStyle(el)` gives `outlineStyle: "solid"`, `outlineWidth: "2px"`, `outlineOffset: "2px"`, `outlineColor: "rgb(35, 31, 32)"`. At rest (blurred) `outlineStyle` is `"none"` and `outlineColor` still reads `rgb(35, 31, 32)`. `transitionProperty` is `"opacity"` (never `outline`, `outline-color` or `all`). Click or tap each CTA: no ring (`:focus-visible` false). Screenshot: all four sides of the ring visible, with the 8 px corner radius (10 px outer). Under hover plus focus the ring dims with the button (accepted, DESIGN.md "Primary button / CTA").
+5. **Accessible names:** neither CTA has an `aria-label` attribute. The accessibility tree (Chromium DevTools or Firefox Accessibility Inspector) shows each link's name as exactly "Book a Rescue".
+6. **axe `label-content-name-mismatch`: 0 for Hero and About.** The rule is experimental, so enable it explicitly, for example `axe.run(document, { rules: { "label-content-name-mismatch": { enabled: true } } })`, or with `@axe-core/playwright` `.options({ rules: { "label-content-name-mismatch": { enabled: true } } })`. Reveal every section first with common check 8 (half-viewport steps, every `.reveal` at opacity 1), then run on `#hero` and `#about` (and on the full page as well). Record the axe version. 0 violations and 0 incomplete for this rule in both sections. Also run the default rule set: 0 violations.
+7. **Anchor landing for the CTAs:** at 390x740 and 1280x800, in both `prefers-reduced-motion` settings, click the hero CTA from the top of the page, then the About CTA from About. After the scroll settles, the `#contact` section's top is within 2 px of the header bottom (113 px below 640, 121 px from 640), the URL hash is `#contact`, and nothing in the section is hidden under the header. Repeat with Enter on the keyboard-focused CTA.
+8. **Layout:** Hero content still vertically centred within `min-h-[90vh]`, the illustration unchanged in size and position. About's stat grid unchanged in size. Expected movement (updated Rev 3.2 from QA round 1 measurements): `leading-7` takes 1.25 px off each line of every lead paragraph, which is up to about 11 px per About paragraph at 320 (fewer lines, so less, at wider widths) and about 1.25 px per line on the Hero lead. Net of the pill's `mb-2` (+2 px), the About CTA's top moves up by up to about 14 px cumulatively at 320 (QA round 1 measurement). All of this is accepted. Pass if no single element's own box changes by more than 4 px (other than the paragraph heights above), the About CTA's shift is about 14 px or less at 320, and it is no larger at any wider width. Record the About CTA's top before and after at 320, 390 and 1280. When About is stacked (below 1024), the stat grid moves by the CTA's shift less the CTA's own +4 px height; that is expected.
 
 ### Batch 4: Pricing (`Pricing.tsx`)
 
@@ -349,6 +410,7 @@ Batch 5 acceptance:
 - Components: primary button, navbar CTA, outline button, icon button, pill, card (stuck border 4 px), form field, status messages and footer updated to the new classes, each marked "specified 2026-12-29, Batch N".
 - Layout: footer grid from `sm` and `lg`.
 - Inconsistencies: Pricing pill variant marked resolved by Batch 4; new item 10 (14 px form fields zoom on iOS).
+- Batch 3 Rev 3.1 and 3.2: Inconsistency 7 updated (Label in Name), new item 13 (`aria-label` on role-less `<div>`s, placed after 12 so the list numbers match), new item 14 (About pill wraps at 320). "Pill / eyebrow" gains a wrapping rule.
 
 ---
 
@@ -358,3 +420,4 @@ Batch 5 acceptance:
 2. **Navbar "Book a Rescue" size.** It goes from 36 to 40 px. The other primary buttons are 48. Keep 40 (compact header button, recommended), or make it 48 to match the 44 px primary rule exactly (`py-3`, 8 px clear above and below in the 64 px bar).
 3. **Form text size on phones (not in this spec).** Fields use 14 px text, so iOS Safari zooms in when a field is focused. Moving fields to 16 px stops that but makes the form noticeably bigger. It needs its own spec if wanted.
 4. **Strict 8 px line heights (HOLD 2).** Not recommended. Listed so the owner knows the system uses 4 px for line heights, and why.
+5. **About pill copy (added Rev 3.2, optional).** "Professional cleaning & organization" wraps to 2 lines on 320 px phones (it has always done so). It is accepted as is. If the owner wants one line everywhere, shorten the copy to about 35 characters or fewer, for example "Garage cleaning & organization" (30 characters, about 40 px shorter). It is a copy change, so it is not made without approval (DESIGN.md Inconsistency 14).
