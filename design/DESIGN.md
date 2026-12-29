@@ -12,9 +12,9 @@ Stack: Vite, React 19, Tailwind CSS v4 (CSS-first config through `@theme inline`
 |---|---|---|---|
 | `--brand-fff` | `brand-fff` | `#ffffff` | Page surfaces: navbar, hero, cards |
 | `--brand-white` | `brand-white` | `#f1f1f1` | Defined, currently unused |
-| `--brand-black` | `brand-black` | `#231f20` | Headings, body text on white, text on green buttons, hairline borders at 10% |
+| `--brand-black` | `brand-black` | `#231f20` | Headings, body text on white, text on green buttons, pill text and borders, focus rings on white, hairline borders at 10% |
 | `--brand-green` | `brand-green` | `#8dc63f` | Primary button fill, accents on dark (not on white) |
-| `--brand-green-btn` | `brand-green-btn` | `#6a9e2f` | Large green text on white (heading accents, package names, About stats), pill borders, checkmark icons, form-field focus border |
+| `--brand-green-btn` | `brand-green-btn` | `#6a9e2f` | Large green text on white (heading accents, package names, About stats), checkmark icons, form-field focus border |
 | `--brand-grey` | `brand-grey` | `#59595b` | Secondary body text, nav links |
 | `--background` | `background` | `oklch(1 0 0)` (white) | `body` background |
 | `--foreground` | `foreground` | `oklch(0.145 0 0)` (near-black) | `body` text colour |
@@ -38,7 +38,7 @@ Tailwind default palette colours also in use: `gray-100`, `gray-200` (card and i
 Rules that follow from this:
 
 - Green text on white uses `brand-green-btn` and only at large sizes: 24 px bold or larger, or 18.66 px bold.
-- Small text (below those sizes) is never green on white. Pills and eyebrows use `brand-black` text with a `brand-green-btn` border (2026-12-29, `design/specs/2026-12-29-small-follow-ups.md`). Small green marks such as checkmarks are Heroicons SVGs in `brand-green-btn`, which passes the 3:1 non-text threshold. They are not text glyphs.
+- Small text (below those sizes) is never green on white. Pills and eyebrows use `brand-black` text (2026-12-29, `design/specs/2026-12-29-small-follow-ups.md`) and a `brand-black` border (2026-12-29, owner decision, `design/specs/2026-12-29-social-image-pill-outline.md` item 2). Small green marks such as checkmarks are Heroicons SVGs in `brand-green-btn`, which passes the 3:1 non-text threshold. They are not text glyphs.
 - `brand-green` is a fill colour (buttons) and an accent on dark backgrounds. Never use it as text on white.
 - Text on `brand-green` is always `brand-black`.
 - On `brand-black`, use `brand-fff` for text and `brand-green` for accents and links. Do not use `brand-grey` on dark.
@@ -149,7 +149,12 @@ Added 2026-12-29 (follow-ups spec item 6), documenting the photo-list "Remove" b
 
 ### Pill / eyebrow
 
-`inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black`. The text is 16.30:1 on white. The border is decorative, at 3.21:1. (2026-12-29: text changed from `text-brand-green-btn` (3.21:1, fails for 14 px text). Approved by the owner 2026-12-29, option A. Follow-ups spec item 1. Until that spec is built, the code still uses the old class.)
+`inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black`. The Pricing pill ("Transparent Pricing") uses `py-2` in place of `py-1.5`; everything else is the same. Text and border are both 16.30:1 on white. The border is decorative: the pill is a static `<span>` with no hover, focus or other states, and no responsive classes.
+
+History:
+- 2026-12-29: text changed from `text-brand-green-btn` (3.21:1, fails for 14 px text) to `text-brand-black`. Approved by the owner, option A. Follow-ups spec item 1. Built in `9d1a1e6`.
+- 2026-12-29: border changed from `border-brand-green-btn` to `border-brand-black`. **The owner chose a black outline.** This supersedes the follow-ups spec's reasoning that "the green-btn border ... still gives the pill its brand look"; brand green now comes from the heading accent next to each pill. Spec: `design/specs/2026-12-29-social-image-pill-outline.md` item 2.
+- Watch: a black-outlined rounded label can read as an outline button. Keep pills non-interactive (no hover, no pointer cursor, no link), and do not create a real button that looks like this.
 
 ### Card
 
@@ -177,6 +182,18 @@ Updated 2026-12-29 (follow-ups spec item 5). Was `... outline-none focus:border-
 
 Spec: `design/specs/spring-2027-banner.md` (Rev 2.2). A full-width `bg-brand-black` bar above the navbar, pinned with it inside the shared `<header>`. Height `h-12` (48 px) below 640 px and `h-14` (56 px) from `sm` up, single line (`flex-nowrap whitespace-nowrap`). Message `text-sm sm:text-base lg:text-lg` in `brand-fff`, CTA is the outline button on dark: "Book now" with no icon below 640 px, and "Book a Rescue" with a trailing `ArrowDownIcon` from `sm` up. Markup is `<section aria-label>`, not `<aside>`, because it sits inside the banner landmark. This is the system's only dark surface. Reuse it for any future site-wide notice rather than adding a new colour.
 
+### Social preview image
+
+Added 2026-12-29, spec `design/specs/2026-12-29-social-image-pill-outline.md` item 1.
+
+- **File:** `public/og-image.png`, PNG, exactly 1200 x 630 px at 1x, under 300 KB. Never SVG (scrapers reject it). Never the logo alone.
+- **Source:** `design/mockups/og-image.html` is the single source of the artwork. Render it through the Vite dev server with Playwright (`--viewport-size "1200, 630" --wait-for-selector "html[data-ready]"`); the exact command is in the spec. The page refuses to mark itself ready if Geist or the logo fails to load. The PNG is committed; the build does not regenerate it.
+- **Layout:** white (`brand-fff`) canvas; `gr-logo.png` at 608x180, centred at y 80; headline "Now booking **Spring 2027**" Geist 700 64 px (`brand-black`, accent `brand-green-btn`); subline Geist 500 32 px `brand-grey`; a 120 px `brand-black` band at y 510 with Geist 600 28 px `brand-fff` text and a `brand-green` domain. Same colour rules as the site.
+- **Safe zones:** all text and the logo inside x 60-1140, y 45-585 (X crops to the centred 1200x600). The logo and band line also fit the centred 630x630 square; the headline does not, which is accepted.
+- **Metadata:** absolute `https://www.thegaragerescue.com/...` URLs for `og:image` and `twitter:image`, plus `og:image:type`, `og:image:width`, `og:image:height`, `og:image:alt`, `twitter:image:alt`, and `twitter:card` `summary_large_image`. Alt text describes the image word for word.
+- **Changing it:** update the source here first, re-render, and give the PNG a **new filename**, because scrapers cache images by URL.
+- **Seasonal:** the image says "Spring 2027". When the booking season changes, update it together with the banner and the `index.html` title and description.
+
 ## Motion
 
 - Hero: `animate-fade-in` (0.2 s, ease-out, 16 px rise).
@@ -201,7 +218,7 @@ Plain, friendly, local. Short sentences. Ottawa named often. Main action is "Boo
 These are recorded for the site owner and developer. Each is a separate decision.
 
 1. **Global margin reset beats Tailwind utilities.** `src/index.css` sets `p, h1–h6, ul, ... { margin: 0 0 1.5rem }` outside any `@layer`. In Tailwind v4, utilities live in `@layer utilities`, and unlayered CSS wins over layered CSS. So `mt-3`, `mt-4`, `m-0` and similar on those elements are overridden (for example the Pricing and Contact lead `<p className="mt-3">`). Fix: wrap the reset in `@layer base`. Until then, new components should avoid relying on margin utilities on those elements. The same applies to `display` on `img, picture, svg` (an unlayered `display: block` reset): responsive display toggles on those need the `!` modifier (see "Icons"). Moving the resets into `@layer base` would change heading and paragraph margins site-wide, so it is a separate decision.
-2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border. **Status: fix specified and approved by the owner, 2026-12-29, option A** (`design/specs/2026-12-29-small-follow-ups.md` item 1): pill text becomes `brand-black`, and the Pricing `✓` glyph becomes a Heroicons `CheckIcon`. Mark this resolved after QA confirms 0 axe `color-contrast` violations on the build.
+2. **Small green text fails AA.** Pills use `text-sm text-brand-green-btn` on white at 3.21:1. Small text needs 4.5:1. Options: darken `brand-green-btn` to about `#4f7a20` or darker (check before adopting), or set pill text to `brand-black` and keep the green border. **Status: fix specified and approved by the owner, 2026-12-29, option A** (`design/specs/2026-12-29-small-follow-ups.md` item 1): pill text becomes `brand-black`, and the Pricing `✓` glyph becomes a Heroicons `CheckIcon`. Mark this resolved after QA confirms 0 axe `color-contrast` violations on the build. (2026-12-29: the pill border is now `brand-black` as well, by owner decision; it was never part of this failure.)
 3. **`brand-green` used as text on white.** About section: the heading accent "You Get Your Space Back." and the stat numbers use `text-brand-green` (2.04:1). This fails even the 3:1 large-text threshold. Switch to `text-brand-green-btn` (3.21:1, passes at those large sizes). **Status: fix specified and approved by the owner, 2026-12-29, option A** (same spec, items 1e and 1f). Mark this resolved after QA confirms the build.
 4. **Footer uses default grey palette** (`bg-white`, `text-gray-500`, `text-gray-900`, `border-gray-100/200`) instead of brand tokens. `gray-500` (`#6b7280`) on white is 4.83:1 and passes, so this is consistency, not accessibility.
 5. **Focus styles are mostly browser default.** Only the mobile menu button sets `focus:outline-2 focus:outline-brand-green`. Form fields set `outline-none` and rely on a green border change, which at 2.04:1 against white does not meet the 3:1 non-text contrast requirement for focus indicators. **Status: fix specified for the contact-form fields, 2026-12-29** (`design/specs/2026-12-29-small-follow-ups.md` item 5): a 2 px `brand-black` focus-visible outline with a 2 px offset (16.30:1), plus a `brand-green-btn` focus border. **Status: fix specified for the navbar menu button, the contact submit button and the "Remove" photo buttons, approved by the owner 2026-12-29** (same spec, item 6): a 2 px `brand-black` focus-visible ring set at rest, 2 px offset on the menu and submit buttons and 0 px on Remove, 16.30:1 on white in every case. `focus:outline-brand-green` is removed from the menu button. Every control named in this item now has a fix specified. Mark it resolved after QA confirms the build. Other primary buttons and links still use the UA ring (see "Primary button / CTA"). They are not part of this item.

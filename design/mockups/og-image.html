@@ -1,0 +1,149 @@
+<!doctype html>
+<!--
+  Garage Rescue social preview image, 1200x630.
+  Spec: design/specs/2026-12-29-social-image-pill-outline.md (item 1).
+
+  This file is the single source for public/og-image.png. Do not edit it outside
+  design/. Render it through the Vite dev server (paths below are root-relative,
+  so fonts and the logo load over http, not file://):
+
+    npm run dev
+    npx playwright screenshot --viewport-size "1200, 630" \
+      --wait-for-selector "html[data-ready]" \
+      http://localhost:5173/design/mockups/og-image.html public/og-image.png
+
+  html[data-ready] is set only after Geist and the logo have loaded. If the font
+  fails, the attribute is never set and the screenshot times out instead of
+  capturing a fallback font.
+
+  Colours are the brand tokens from src/index.css, written as hex because this
+  page does not load Tailwind:
+    brand-fff #ffffff, brand-black #231f20, brand-green #8dc63f,
+    brand-green-btn #6a9e2f, brand-grey #59595b
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OG image source (1200x630)</title>
+    <style>
+      @font-face {
+        font-family: "Geist Variable";
+        src: url("/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2")
+          format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: block;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #ffffff; /* brand-fff */
+        font-family: "Geist Variable", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* Logo: public/gr-logo.png (777x230) scaled to 608x180, centred. */
+      .logo {
+        position: absolute;
+        left: 296px;
+        top: 80px;
+        width: 608px;
+        height: 180px;
+        display: block;
+      }
+
+      .line {
+        position: absolute;
+        left: 60px;
+        width: 1080px;
+        margin: 0;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      /* Headline: y 300-372 */
+      .headline {
+        top: 300px;
+        font-size: 64px;
+        line-height: 72px;
+        font-weight: 700;
+        letter-spacing: -0.025em; /* tracking-tight */
+        color: #231f20; /* brand-black */
+      }
+
+      .accent {
+        color: #6a9e2f; /* brand-green-btn, 64 px bold = large text */
+      }
+
+      /* Subline: y 388-428 */
+      .sub {
+        top: 388px;
+        font-size: 32px;
+        line-height: 40px;
+        font-weight: 500;
+        color: #59595b; /* brand-grey */
+      }
+
+      /* Bottom band: y 510-630, the site's dark surface (as the banner) */
+      .band {
+        position: absolute;
+        left: 0;
+        top: 510px;
+        width: 1200px;
+        height: 120px;
+        background: #231f20; /* brand-black */
+      }
+
+      /* Band text: y 544-580, centred on the band area X keeps (510-615) */
+      .band-text {
+        top: 34px;
+        font-size: 28px;
+        line-height: 36px;
+        font-weight: 600;
+        color: #ffffff; /* brand-fff */
+      }
+
+      .domain {
+        color: #8dc63f; /* brand-green, accent on dark */
+      }
+    </style>
+  </head>
+  <body>
+    <img class="logo" src="/gr-logo.png" width="608" height="180" alt="" />
+
+    <p class="line headline">Now booking <span class="accent">Spring 2027</span></p>
+    <p class="line sub">Garage cleaning &amp; cleanout in Ottawa &amp; Gatineau</p>
+
+    <div class="band">
+      <p class="line band-text">Free quotes at <span class="domain">thegaragerescue.com</span></p>
+    </div>
+
+    <script>
+      const logo = document.querySelector(".logo");
+      Promise.all([
+        document.fonts.load('700 64px "Geist Variable"'),
+        document.fonts.load('500 32px "Geist Variable"'),
+        document.fonts.load('600 28px "Geist Variable"'),
+        logo.decode(),
+      ])
+        .then(() => document.fonts.ready)
+        .then(() => {
+          const geistLoaded = [...document.fonts].some(
+            (f) => f.family.replace(/"/g, "") === "Geist Variable" && f.status === "loaded",
+          );
+          if (geistLoaded && logo.naturalWidth > 0) {
+            document.documentElement.dataset.ready = "";
+          }
+        });
+    </script>
+  </body>
+</html>

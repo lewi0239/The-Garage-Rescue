@@ -14,6 +14,8 @@ Items 1 to 3 are independent. Item 4 touches the item 3 handler (see 4.1c), so b
 ## 1. Pill and green-text contrast (WCAG 2.2 AA, 1.4.3)
 
 > **Approved by the owner, 2026-12-29 (option A: existing tokens in new places, no palette change).** Build as specified.
+>
+> **Later the same day:** the owner chose a `brand-black` pill border, so the pills no longer keep the `brand-green-btn` border described below. See `design/specs/2026-12-29-social-image-pill-outline.md` item 2. The text-colour fix here is unchanged.
 
 Token check (2026-12-29): every class named in this item maps to an existing token in `src/index.css` through `@theme inline`. `text-brand-black` maps to `--color-brand-black` / `--brand-black` `#231f20`. `border-brand-green-btn` and `text-brand-green-btn` map to `--color-brand-green-btn` / `--brand-green-btn` `#6a9e2f`. `CheckIcon` is installed (`@heroicons/react/20/solid`). No token is added or edited.
 

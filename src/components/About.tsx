@@ -12,7 +12,7 @@ export default function About({ id }: { id?: string }) {
         >
           {/* Text */}
           <div className="flex flex-col gap-6">
-            <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
+            <span className="inline-block w-fit rounded-full border border-brand-black px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
               Professional cleaning & organization
             </span>
             <h2
