@@ -64,6 +64,73 @@ export default function Contact({
     setPackageValue(selectedPackage);
   }, [selectedPackage]);
 
+  // Cancels the pending visibility check for the previously focused control
+  const cancelFieldCheck = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => cancelFieldCheck.current?.(), []);
+
+  // Browsers don't scroll a focused control that is already partly visible,
+  // so on Shift+Tab a control (or its label) can stay under the pinned
+  // header, and on Tab the bottom of a tall control can stay below the fold.
+  // Nudge it so the label clears --header-h by 8px and the control's bottom
+  // is on screen. Runs after the browser's own focus scroll, which may be
+  // smooth, so check again when that scroll ends. A field that is already
+  // fully visible never moves.
+  const keepFieldVisible = (target: HTMLElement) => {
+    cancelFieldCheck.current?.();
+
+    const check = () => {
+      if (document.activeElement !== target) return;
+      const headerH =
+        parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--header-h",
+          ),
+        ) || 0;
+      const rect = target.getBoundingClientRect();
+      // Only correct a partly visible control: one fully above the header or
+      // below the fold is still being scrolled to by the browser.
+      if (rect.bottom <= headerH || rect.top >= window.innerHeight) return;
+      const label = (target as HTMLInputElement).labels?.[0];
+      const top = Math.min(
+        label?.getBoundingClientRect().top ?? Infinity,
+        rect.top,
+      );
+      // Whole pixels, rounded towards "more visible": engines snap scroll
+      // offsets, which could otherwise leave the label a fraction short.
+      const room = top - (headerH + 8);
+      const mb = parseFloat(getComputedStyle(target).scrollMarginBottom) || 0;
+      const overflow = rect.bottom + mb - window.innerHeight;
+      let delta = 0;
+      if (room < 0) delta = Math.floor(room);
+      else if (overflow > 0) {
+        delta = Math.min(Math.ceil(overflow), Math.floor(room));
+      }
+      if (delta !== 0) window.scrollBy({ top: delta, behavior: "instant" });
+    };
+
+    const frame = requestAnimationFrame(check);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const hasScrollEnd = "onscrollend" in window;
+    if (hasScrollEnd) {
+      window.addEventListener("scrollend", check, { once: true });
+    } else {
+      timer = setTimeout(check, 600);
+    }
+    // If the visitor starts scrolling themselves, stop correcting.
+    const userScroll = () => cancelFieldCheck.current?.();
+    window.addEventListener("wheel", userScroll, { passive: true });
+    window.addEventListener("touchstart", userScroll, { passive: true });
+
+    cancelFieldCheck.current = () => {
+      cancelAnimationFrame(frame);
+      if (hasScrollEnd) window.removeEventListener("scrollend", check);
+      clearTimeout(timer);
+      window.removeEventListener("wheel", userScroll);
+      window.removeEventListener("touchstart", userScroll);
+      cancelFieldCheck.current = undefined;
+    };
+  };
+
   const sendEmail = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsError(false);
@@ -141,7 +208,7 @@ export default function Contact({
   return (
     <section id={id} aria-labelledby="contact-heading">
       <div className="mx-auto max-w-3xl px-6 py-16 lg:px-8">
-        <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-green-btn">
+        <span className="inline-block w-fit rounded-full border border-brand-green-btn px-4 py-1.5 mb-1.5 text-sm font-medium text-brand-black">
           Get in Touch
         </span>
         <h2
@@ -159,6 +226,9 @@ export default function Contact({
           onSubmit={sendEmail}
           onFocus={(e) => {
             if (e.target.matches("input, select, textarea")) trackFormStart();
+            if (e.target.matches("input, select, textarea, button")) {
+              keepFieldVisible(e.target as HTMLElement);
+            }
           }}
           aria-label="Contact form"
           className="mt-10 flex flex-col gap-6"
@@ -182,7 +252,7 @@ export default function Contact({
                   autoComplete="name"
                   aria-required="true"
                   required
-                  className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
+                  className="rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
@@ -200,7 +270,7 @@ export default function Contact({
                   autoComplete="email"
                   aria-required="true"
                   required
-                  className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
+                  className="rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
                 />
               </div>
             </div>
@@ -221,7 +291,7 @@ export default function Contact({
                 autoComplete="tel"
                 aria-required="true"
                 required
-                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
+                className="rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
               />
             </div>
 
@@ -242,7 +312,7 @@ export default function Contact({
                     onChange={(e) => setPackageValue(e.target.value)}
                     aria-required="true"
                     required
-                    className="w-full appearance-none rounded-lg border border-gray-200 px-4 py-2.5 pr-10 text-sm text-brand-black outline-none focus:border-brand-green"
+                    className="w-full appearance-none rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 pr-10 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <option value="">Select a package...</option>
                     {packages.map((pkg) => (
@@ -282,7 +352,7 @@ export default function Contact({
                     name="garageSize"
                     aria-required="true"
                     required
-                    className="w-full appearance-none rounded-lg border border-gray-200 px-4 py-2.5 pr-10 text-sm text-brand-black outline-none focus:border-brand-green"
+                    className="w-full appearance-none rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 pr-10 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
                   >
                     <option value="">Select a size...</option>
                     {garageSizes.map((size) => (
@@ -327,7 +397,7 @@ export default function Contact({
                 placeholder="Tell us about your garage..."
                 aria-required="true"
                 required
-                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green"
+                className="rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2"
               />
             </div>
 
@@ -348,7 +418,7 @@ export default function Contact({
                 disabled={photos.length >= REQUIRED_PHOTOS}
                 aria-required="true"
                 aria-describedby="photos-hint"
-                className="rounded-lg border border-gray-200 px-4 py-2.5 text-sm text-brand-black outline-none focus:border-brand-green disabled:opacity-50 file:mr-4 file:rounded-md file:border-0 file:bg-brand-green file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-black"
+                className="rounded-lg border border-gray-200 bg-brand-fff px-4 py-2.5 text-sm text-brand-black outline-brand-black scroll-mb-1 focus:border-brand-green-btn focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 file:mr-4 file:rounded-md file:border-0 file:bg-brand-green file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand-black"
               />
               <p id="photos-hint" className="text-xs text-brand-grey">
                 Add {REQUIRED_PHOTOS} photos showing different angles of your
@@ -366,7 +436,7 @@ export default function Contact({
                         type="button"
                         onClick={() => removePhoto(i)}
                         aria-label={`Remove ${photo.name}`}
-                        className="shrink-0 text-xs font-medium text-red-700 hover:underline"
+                        className="-m-1 shrink-0 rounded p-1 text-xs font-medium text-red-700 outline-brand-black scroll-mb-1 hover:underline focus-visible:outline-2 focus-visible:outline-offset-0"
                       >
                         Remove
                       </button>
@@ -381,7 +451,7 @@ export default function Contact({
             type="submit"
             disabled={isLoading}
             aria-label="Book a Rescue"
-            className="self-start rounded-lg bg-brand-green px-8 py-3 text-sm font-semibold text-brand-black transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="self-start rounded-lg bg-brand-green px-8 py-3 text-sm font-semibold text-brand-black outline-brand-black scroll-mb-1 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
           >
             {isLoading ? "Sending..." : "Book a Rescue"}
           </button>

@@ -24,7 +24,7 @@ export default function NavBar() {
           <div className="absolute inset-y-0 left-0 flex items-center sm:hidden">
             <DisclosureButton
               aria-label="Toggle navigation menu"
-              className="group relative inline-flex items-center justify-center rounded-md p-2 text-brand-grey hover:bg-brand-black/5 hover:text-brand-black focus:outline-2 focus:outline-brand-green"
+              className="group relative inline-flex items-center justify-center rounded-md p-2 text-brand-grey outline-brand-black hover:bg-brand-black/5 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               <Bars3Icon className="size-6" aria-hidden="true" />
             </DisclosureButton>
@@ -75,26 +75,30 @@ export default function NavBar() {
       </div>
 
       {/* Mobile menu */}
+      {/* Plain links, not DisclosureButton as="a": an in-panel DisclosureButton
+          blocks Enter and Space, so the link would not follow. */}
       <DisclosurePanel className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header-h))] overflow-y-auto bg-brand-fff shadow-lg sm:hidden">
-        <div className="space-y-1 border-t border-brand-black/10 px-4 pb-4 pt-3">
-          {navigation.map((item) => (
-            <DisclosureButton
-              key={item.name}
-              as="a"
-              href={item.href}
-              className="block rounded-md px-3 py-2 text-base font-medium text-brand-grey transition-colors hover:text-brand-black"
+        {({ close }) => (
+          <div className="space-y-1 border-t border-brand-black/10 px-4 pb-4 pt-3">
+            {navigation.map((item) => (
+              <a
+                key={item.name}
+                href={item.href}
+                onClick={() => close()}
+                className="block rounded-md px-3 py-2 text-base font-medium text-brand-grey transition-colors hover:text-brand-black"
+              >
+                {item.name}
+              </a>
+            ))}
+            <a
+              href="#contact"
+              onClick={() => close()}
+              className="mt-2 block rounded-lg bg-brand-green px-4 py-2 text-center text-sm font-semibold text-brand-black"
             >
-              {item.name}
-            </DisclosureButton>
-          ))}
-          <DisclosureButton
-            as="a"
-            href="#contact"
-            className="mt-2 block rounded-lg bg-brand-green px-4 py-2 text-center text-sm font-semibold text-brand-black"
-          >
-            Book a Rescue
-          </DisclosureButton>
-        </div>
+              Book a Rescue
+            </a>
+          </div>
+        )}
       </DisclosurePanel>
     </Disclosure>
   );

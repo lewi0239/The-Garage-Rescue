@@ -3,9 +3,13 @@ import { MdPhone, MdEmail } from "react-icons/md";
 
 export default function Footer() {
   return (
+    // overflow-x-clip: at 640px the unbreakable email link runs into the
+    // right padding, and in WebKit 1.5px past the viewport, which made the
+    // page scroll sideways. The clip edge is the viewport edge, so nothing
+    // visible changes.
     <footer
       aria-label="Site footer"
-      className="border-t border-gray-200 bg-white"
+      className="overflow-x-clip border-t border-gray-200 bg-white"
     >
       <div className="mx-auto max-w-7xl px-6 py-12 lg:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-3">
