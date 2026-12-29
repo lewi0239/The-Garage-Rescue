@@ -35,7 +35,7 @@ export default function NavBar() {
             <a
               href="#hero"
               aria-label="Go to top of page"
-              className="flex shrink-0 items-center"
+              className="flex shrink-0 items-center rounded-lg outline-brand-black focus-visible:outline-2 focus-visible:outline-offset-0"
             >
               <img
                 alt="Garage Rescue logo"
@@ -52,7 +52,7 @@ export default function NavBar() {
                   <a
                     key={item.name}
                     href={item.href}
-                    className="rounded-lg px-4 py-2 text-sm leading-6 font-medium text-brand-grey transition-colors hover:text-brand-black"
+                    className="rounded-lg px-4 py-2 text-sm leading-6 font-medium text-brand-grey outline-brand-black transition-[color] hover:text-brand-black focus-visible:outline-2 focus-visible:-outline-offset-2"
                   >
                     {item.name}
                   </a>
@@ -85,7 +85,7 @@ export default function NavBar() {
                 key={item.name}
                 href={item.href}
                 onClick={() => close()}
-                className="block rounded-lg px-2 py-2 text-base font-medium text-brand-grey transition-colors hover:text-brand-black"
+                className="block rounded-lg px-2 py-2 text-base font-medium text-brand-grey outline-brand-black transition-[color] hover:text-brand-black focus-visible:outline-2 focus-visible:-outline-offset-2"
               >
                 {item.name}
               </a>
