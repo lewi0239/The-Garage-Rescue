@@ -1,3 +1,5 @@
+import { ArrowDownIcon } from "@heroicons/react/20/solid";
+
 // Fixed heights (h-12 / sm:h-14) feed --header-h in src/index.css.
 // If this banner's height changes or it is removed, update --header-h too.
 export default function SpringBanner() {
@@ -17,9 +19,10 @@ export default function SpringBanner() {
         >
           <span className="sm:hidden">Book now</span>
           <span className="hidden sm:inline">Book a Rescue</span>
-          <span aria-hidden="true" className="hidden sm:inline">
-            →
-          </span>
+          <ArrowDownIcon
+            aria-hidden="true"
+            className="hidden! size-4 shrink-0 sm:block! lg:size-5"
+          />
         </a>
       </div>
     </section>
